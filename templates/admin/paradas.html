@@ -1,0 +1,52 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf %}
+{% block titulo %}Paradas · Administración · RUTA VE{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina"><h1>Paradas</h1><p>Toca el mapa para ubicar la parada con precisión; arrastra el marcador para ajustarla.</p></div>
+
+  <section class="tarjeta">
+    <h2>{{ 'Editar parada' if editar else 'Nueva parada' }}</h2>
+    <div id="mapa-parada" class="mapa mapa-completo" style="height:300px;margin-bottom:1rem" role="region" aria-label="Mapa para ubicar la parada"></div>
+    <form method="post" action="{{ url_for('admin_paradas') }}">
+      {{ csrf() }}
+      {% if editar %}<input type="hidden" name="id" value="{{ editar.id }}">{% endif %}
+      <div class="fila dos">
+        <label class="campo"><span>Nombre</span><input type="text" name="nombre" value="{{ editar.nombre if editar else '' }}" maxlength="80" required></label>
+        <label class="campo"><span>Referencia (opcional)</span><input type="text" name="referencia" value="{{ editar.referencia if editar else '' }}" maxlength="120"><small>Punto conocido cerca: “frente a la panadería”, “al lado del semáforo”…</small></label>
+      </div>
+      <div class="fila dos">
+        <label class="campo"><span>Latitud</span><input type="text" inputmode="decimal" name="latitud" id="p-lat" value="{{ editar.latitud if editar else '' }}" required></label>
+        <label class="campo"><span>Longitud</span><input type="text" inputmode="decimal" name="longitud" id="p-lon" value="{{ editar.longitud if editar else '' }}" required></label>
+      </div>
+      {% if editar %}<label class="check"><input type="checkbox" name="activa" value="1" {% if editar.activa %}checked{% endif %}> Parada activa</label>{% else %}<input type="hidden" name="activa" value="1">{% endif %}
+      <div class="acciones" style="margin-top:.75rem"><button class="boton" type="submit">{{ 'Guardar cambios' if editar else 'Crear parada' }}</button>{% if editar %}<a href="{{ url_for('admin_paradas') }}">Cancelar</a>{% endif %}</div>
+    </form>
+  </section>
+
+  <h2 style="margin-top:1.5rem">Todas las paradas ({{ paradas|length }})</h2>
+  <div class="tabla-caja"><table class="tabla">
+    <thead><tr><th>Nombre</th><th class="der">Rutas</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for p in paradas %}
+      <tr>
+        <td><b>{{ p.nombre }}</b>{% if p.referencia %}<br><span class="pequeno suave">{{ p.referencia }}</span>{% endif %}</td>
+        <td class="der num">{{ p.n_rutas }}</td>
+        <td>{% if not p.activa %}<span class="etiqueta">Inactiva</span> {% endif %}{% if p.verificada %}<span class="etiqueta ok">Verificada</span>{% else %}<span class="etiqueta aviso">Sin verificar</span>{% endif %}</td>
+        <td class="der"><div class="acciones" style="justify-content:flex-end">
+          <a class="boton boton-sec boton-s" href="{{ url_for('admin_paradas', editar=p.id) }}">Editar</a>
+          <form method="post" action="{{ url_for('admin_parada_accion', parada_id=p.id) }}">{{ csrf() }}<input type="hidden" name="accion" value="verificar"><button class="boton boton-sec boton-s" type="submit">{{ 'Quitar verificación' if p.verificada else 'Verificar' }}</button></form>
+          <form method="post" action="{{ url_for('admin_parada_accion', parada_id=p.id) }}" data-confirmar="¿Eliminar la parada «{{ p.nombre }}»?">{{ csrf() }}<input type="hidden" name="accion" value="eliminar"><button class="boton boton-sec boton-s" type="submit">Eliminar</button></form>
+        </div></td>
+      </tr>
+    {% else %}<tr><td colspan="4" class="suave">No hay paradas. Crea la primera en el formulario de arriba.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<script id="datos-paradas" type="application/json">{{ {"puntos": puntos, "editar": ({"id": editar.id, "lat": editar.latitud, "lon": editar.longitud} if editar else none), "centro": centro_mapa}|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/admin_parada.js', v=version) }}" defer></script>
+{% endblock %}

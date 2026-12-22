@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ficha %}
+{% block titulo %}Mis reportes · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina"><h1>Mis reportes</h1><p>El estado de los problemas que reportaste con tu cuenta.</p></div>
+  {% if reportes %}
+  <ul class="lista-avisos">
+    {% for i in reportes %}
+    <li class="aviso" style="border-left-color:var(--linea)">
+      <div class="linea">
+        <span class="etiqueta {{ {'validada':'ok','pendiente':'aviso','rechazada':'error','resuelta':'info'}[i.estado] }}">{{ estado_incidencia[i.estado] }}</span>
+        <span class="etiqueta">{{ tipo_incidencia[i.tipo] }}</span>
+        {% if i.ruta_codigo %}{{ ficha(i.ruta_codigo, i.ruta_color) }}{% endif %}
+        <span class="pequeno suave">{{ i.creada|fecha_hora }}</span>
+      </div>
+      <p>{{ i.descripcion }}</p>
+      {% if i.nota_admin %}<p class="pie-aviso">Nota de la administración: {{ i.nota_admin }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="vacio"><p>Todavía no has enviado reportes.</p><a class="boton" href="{{ url_for('reportar') }}">Reportar un problema</a></div>
+  {% endif %}
+</div>
+{% endblock %}

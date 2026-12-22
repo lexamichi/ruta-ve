@@ -1,0 +1,45 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf %}
+{% block titulo %}Usuarios · Administración · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina"><h1>Usuarios</h1><p>Los pasajeros se registran solos. Aquí creas cuentas de conductor y de administrador.</p></div>
+
+  <form method="post" class="tarjeta">
+    {{ csrf() }}
+    <h2>Nueva cuenta</h2>
+    <div class="fila tres">
+      <label class="campo"><span>Usuario</span><input type="text" name="usuario" value="{{ v.usuario }}" maxlength="30" autocapitalize="none" spellcheck="false" required></label>
+      <label class="campo"><span>Nombre</span><input type="text" name="nombre" value="{{ v.nombre }}" maxlength="60"></label>
+      <label class="campo"><span>Rol</span><select name="rol">{% for r in ('conductor', 'admin', 'pasajero') %}<option value="{{ r }}" {% if v.rol == r %}selected{% endif %}>{{ etiqueta_rol[r] }}</option>{% endfor %}</select></label>
+    </div>
+    <p class="pequeno suave">Se genera una contraseña provisional que verás una sola vez; la persona deberá cambiarla al entrar.</p>
+    <button class="boton" type="submit">Crear cuenta</button>
+  </form>
+
+  <h2 style="margin-top:1.5rem">Cuentas ({{ usuarios|length }})</h2>
+  <div class="tabla-caja"><table class="tabla">
+    <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Creada</th><th></th></tr></thead>
+    <tbody>
+    {% for u in usuarios %}
+      <tr>
+        <td><b>{{ u.usuario }}</b>{% if u.nombre %}<br><span class="pequeno suave">{{ u.nombre }}</span>{% endif %}{% if u.id == usuario.id %} <span class="etiqueta info">Tú</span>{% endif %}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_usuario_accion', usuario_id=u.id) }}" class="acciones" style="flex-wrap:nowrap">
+            {{ csrf() }}<input type="hidden" name="accion" value="rol">
+            <select name="rol" aria-label="Rol de {{ u.usuario }}" style="min-height:36px;padding:.2rem .4rem;width:auto">{% for r in ('pasajero', 'conductor', 'admin') %}<option value="{{ r }}" {% if u.rol == r %}selected{% endif %}>{{ etiqueta_rol[r] }}</option>{% endfor %}</select>
+            <button class="boton boton-sec boton-s" type="submit">Cambiar</button>
+          </form>
+        </td>
+        <td>{% if u.activo %}<span class="etiqueta ok">Activa</span>{% else %}<span class="etiqueta error">Desactivada</span>{% endif %}{% if u.debe_cambiar %} <span class="etiqueta aviso">Clave provisional</span>{% endif %}</td>
+        <td class="num">{{ u.creado|fecha_hora }}</td>
+        <td class="der"><div class="acciones" style="justify-content:flex-end">
+          <form method="post" action="{{ url_for('admin_usuario_accion', usuario_id=u.id) }}" data-confirmar="¿Generar una contraseña provisional nueva para {{ u.usuario }}?">{{ csrf() }}<input type="hidden" name="accion" value="reiniciar"><button class="boton boton-sec boton-s" type="submit">Reiniciar clave</button></form>
+          <form method="post" action="{{ url_for('admin_usuario_accion', usuario_id=u.id) }}">{{ csrf() }}<input type="hidden" name="accion" value="{{ 'desactivar' if u.activo else 'activar' }}"><button class="boton boton-sec boton-s" type="submit">{{ 'Desactivar' if u.activo else 'Activar' }}</button></form>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

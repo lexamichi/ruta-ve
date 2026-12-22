@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Sin conexión · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor contenedor-estrecho">
+  <div class="vacio">
+    <h1>Sin conexión</h1>
+    <p>No hay internet en este momento. Las rutas y tarifas que viste antes siguen disponibles; para buscar viajes y ver el mapa necesitas conexión.</p>
+    <a class="boton" href="{{ url_for('rutas') }}">Ver rutas guardadas</a>
+  </div>
+</div>
+{% endblock %}
+{% block pie %}{% endblock %}

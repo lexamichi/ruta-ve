@@ -1,0 +1,44 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import ficha, csrf %}
+{% block titulo %}Incidencias · Administración · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina"><h1>Incidencias</h1><p>Un reporte solo se publica en “Avisos” cuando lo validas. Los de conductores aparecen primero.</p></div>
+  <nav class="filtros" aria-label="Filtrar por estado">
+    {% for clave, nombre in (('pendiente', 'Pendientes'), ('validada', 'Validadas'), ('resuelta', 'Resueltas'), ('rechazada', 'Rechazadas'), ('todas', 'Todas')) %}
+      <a href="{{ url_for('admin_incidencias', estado=clave) }}" {% if estado == clave %}aria-current="true"{% endif %}>{{ nombre }}{% if clave == 'pendiente' and pendientes %} ({{ pendientes }}){% endif %}</a>
+    {% endfor %}
+  </nav>
+  {% if incidencias %}
+  <ul class="lista-avisos">
+    {% for i in incidencias %}
+    <li class="aviso" style="border-left-color:{{ {'pendiente':'var(--aviso)','validada':'var(--ok)','rechazada':'var(--error)','resuelta':'var(--senal)'}[i.estado] }}">
+      <div class="linea">
+        <span class="etiqueta {{ {'validada':'ok','pendiente':'aviso','rechazada':'error','resuelta':'info'}[i.estado] }}">{{ estado_incidencia[i.estado] }}</span>
+        <span class="etiqueta">{{ tipo_incidencia[i.tipo] }}</span>
+        {% if i.ruta_codigo %}{{ ficha(i.ruta_codigo, i.ruta_color) }}{% else %}<span class="etiqueta">Sin ruta</span>{% endif %}
+        {% if i.origen == 'conductor' %}<span class="etiqueta info">Conductor{% if i.autor %}: {{ i.autor }}{% endif %}</span>{% elif i.origen == 'pasajero' %}<span class="etiqueta">Pasajero: {{ i.autor or '—' }}</span>{% elif i.origen == 'admin' %}<span class="etiqueta">Administración</span>{% else %}<span class="etiqueta">Anónimo</span>{% endif %}
+        <span class="pequeno suave">#{{ i.id }} · {{ i.creada|fecha_hora }}</span>
+      </div>
+      <p>{{ i.descripcion }}</p>
+      {% if i.latitud is not none %}<p class="pequeno"><a href="https://www.openstreetmap.org/?mlat={{ i.latitud }}&amp;mlon={{ i.longitud }}#map=17/{{ i.latitud }}/{{ i.longitud }}" rel="noopener" target="_blank">Ver ubicación adjunta en el mapa</a></p>{% endif %}
+      {% if i.revisada_por %}<p class="pie-aviso">Revisada por {{ i.revisada_por }} el {{ i.revisada_en|fecha_hora }}{% if i.vence and i.estado == 'validada' %} · vigente hasta {{ i.vence|fecha_hora }}{% endif %}{% if i.nota_admin %} · “{{ i.nota_admin }}”{% endif %}</p>{% endif %}
+      {% if i.estado in ('pendiente', 'validada') %}
+      <form method="post" action="{{ url_for('admin_incidencia_accion', incidencia_id=i.id) }}" style="margin-top:.6rem">
+        {{ csrf() }}<input type="hidden" name="volver" value="{{ estado }}">
+        <div class="fila dos">
+          <label class="campo" style="margin-bottom:.6rem"><span>Nota (opcional, la ve quien reportó)</span><input type="text" name="nota" maxlength="200"></label>
+          {% if i.estado == 'pendiente' %}<label class="campo" style="margin-bottom:.6rem"><span>Mostrar como aviso durante</span><select name="horas"><option value="6">6 horas</option><option value="24" selected>24 horas</option><option value="72">3 días</option><option value="168">7 días</option></select></label>{% endif %}
+        </div>
+        <div class="acciones">
+          {% if i.estado == 'pendiente' %}<button class="boton boton-s" name="accion" value="validar" type="submit">Validar y publicar</button><button class="boton boton-sec boton-s" name="accion" value="rechazar" type="submit">Rechazar</button>
+          {% else %}<button class="boton boton-sec boton-s" name="accion" value="resolver" type="submit">Marcar como resuelta</button>{% endif %}
+        </div>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<div class="vacio"><p>No hay incidencias en esta vista.</p></div>{% endif %}
+</div>
+{% endblock %}

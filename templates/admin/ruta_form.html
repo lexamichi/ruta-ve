@@ -1,0 +1,83 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import ficha, csrf %}
+{% block titulo %}{{ 'Editar ruta' if ruta else 'Nueva ruta' }} · Administración · RUTA VE{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <p class="pequeno"><a href="{{ url_for('admin_rutas') }}">‹ Rutas</a></p>
+  <div class="encabezado-pagina"><h1>{% if ruta %}Ruta {{ ruta.codigo }}{% else %}Nueva ruta{% endif %}</h1></div>
+
+  <form method="post" id="form-ruta">
+    {{ csrf() }}
+    <section class="tarjeta">
+      <h2>Datos de la ruta</h2>
+      <div class="fila dos">
+        <label class="campo"><span>Código</span><input type="text" name="codigo" value="{{ v.codigo }}" maxlength="12" required><small>Lo que lleva la placa del vehículo: 7, A-12…</small></label>
+        <label class="campo"><span>Nombre</span><input type="text" name="nombre" value="{{ v.nombre }}" maxlength="80" required><small>Origen y destino, por ejemplo “Terminal – UNEFA”.</small></label>
+      </div>
+      <label class="campo"><span>Descripción (opcional)</span><textarea name="descripcion" maxlength="400" style="min-height:70px">{{ v.descripcion }}</textarea></label>
+      <div class="fila tres">
+        <label class="campo"><span>Tipo</span><select name="tipo"><option value="urbana" {% if v.tipo == 'urbana' %}selected{% endif %}>Urbana</option><option value="suburbana" {% if v.tipo == 'suburbana' %}selected{% endif %}>Suburbana</option></select></label>
+        <label class="campo"><span>Color de la ficha</span><input type="color" name="color" value="{{ v.color }}"></label>
+        <label class="campo"><span>Frecuencia (min)</span><input type="number" name="frecuencia_min" value="{{ v.frecuencia_min if v.frecuencia_min is not none else '' }}" min="1" max="240"><small>Cada cuántos minutos pasa, según el levantamiento.</small></label>
+      </div>
+      <div class="fila dos">
+        <label class="campo"><span>Primer servicio</span><input type="time" name="horario_inicio" value="{{ v.horario_inicio }}"></label>
+        <label class="campo"><span>Último servicio</span><input type="time" name="horario_fin" value="{{ v.horario_fin }}"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="activa" value="1" {% if v.activa|int %}checked{% endif %}> Ruta activa (visible para los pasajeros)</label>
+    </section>
+
+    {% if ruta %}
+    <section class="tarjeta">
+      <h2>Paradas</h2>
+      <p class="suave">Agrega las paradas en el orden en que las recorre la ruta. Si la ruta de vuelta es distinta, arma también ese sentido. Las paradas se crean en <a href="{{ url_for('admin_paradas') }}">Paradas</a>.</p>
+      <div class="editor-sentidos" id="editor-paradas">
+        {% for s, titulo in (('ida', 'Ida'), ('vuelta', 'Vuelta')) %}
+        <section class="editor" data-sentido="{{ s }}">
+          <h3>{{ titulo }}</h3>
+          <ol class="editor-lista" aria-label="Paradas de {{ titulo|lower }}"></ol>
+          <div class="editor-agregar"><select aria-label="Parada a agregar en {{ titulo|lower }}"></select><button type="button" class="boton boton-sec" data-agregar>Agregar</button></div>
+          {% if s == 'vuelta' %}<button type="button" class="boton boton-sec boton-s" style="margin-top:.5rem" data-invertir>Copiar la ida en orden inverso</button>{% endif %}
+          <input type="hidden" name="paradas_{{ s }}" value="{{ paradas_ruta[s]|map(attribute='id')|join(',') }}">
+        </section>
+        {% endfor %}
+      </div>
+      <div id="mapa-editor" class="mapa mapa-completo" style="margin-top:1rem;height:320px" role="region" aria-label="Vista previa del recorrido"></div>
+      <p class="pequeno suave sin-js-aviso">El editor de paradas necesita JavaScript activado.</p>
+    </section>
+    {% else %}
+    <p class="suave" style="margin-top:1rem">Después de crear la ruta podrás agregar sus paradas.</p>
+    {% endif %}
+
+    <div class="acciones" style="margin-top:1rem"><button class="boton" type="submit">{{ 'Guardar cambios' if ruta else 'Crear ruta' }}</button><a href="{{ url_for('admin_rutas') }}">Cancelar</a></div>
+  </form>
+
+  {% if ruta %}
+  <section class="tarjeta" style="margin-top:1.5rem">
+    <h2>Verificación en campo</h2>
+    <p>{% if ruta.verificada %}Marcada como verificada el {{ ruta.verificada_en|fecha_hora }}.{% else %}Todavía no está marcada como verificada. Hazlo cuando hayas recorrido la ruta y comprobado las paradas y la frecuencia.{% endif %}</p>
+    <form method="post" action="{{ url_for('admin_ruta_verificar', ruta_id=ruta.id) }}">{{ csrf() }}<input type="hidden" name="volver" value="{{ url_for('admin_ruta', ruta_id=ruta.id) }}"><button class="boton boton-sec" type="submit">{{ 'Quitar verificación' if ruta.verificada else 'Marcar como verificada' }}</button></form>
+  </section>
+  <section class="tarjeta" style="margin-top:1rem">
+    <h2>Tarifas de esta ruta</h2>
+    {% if tarifas %}<ul style="margin:0 0 .75rem;padding-left:1.2rem">{% for t in tarifas %}<li>{{ t.condicion|capitalize }}: <b>{{ t.monto|dinero(t.moneda) }}</b> · {{ t.origen }} · verificada el {{ t.fecha_verificacion|fecha }}</li>{% endfor %}</ul>{% else %}<p class="suave">Esta ruta todavía no tiene tarifa vigente.</p>{% endif %}
+    <a class="boton boton-sec boton-s" href="{{ url_for('admin_tarifas') }}">Registrar tarifa</a>
+  </section>
+  <section class="zona-peligro">
+    <h2>Eliminar ruta</h2>
+    <p>Se borran la ruta, su recorrido y sus tarifas. Los avisos quedan sin ruta. Si solo quieres ocultarla, desmarca “Ruta activa”.</p>
+    <form method="post" action="{{ url_for('admin_ruta_eliminar', ruta_id=ruta.id) }}" data-confirmar="¿Eliminar la ruta {{ ruta.codigo }} definitivamente?">
+      {{ csrf() }}
+      <label class="campo"><span>Escribe el código <b>{{ ruta.codigo }}</b> para confirmar</span><input type="text" name="confirmar" autocomplete="off" style="max-width:14rem"></label>
+      <button class="boton boton-peligro" type="submit">Eliminar ruta</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% if ruta %}<script id="datos-ruta-form" type="application/json">{{ {"todas": todas, "ida": paradas_ruta.ida, "vuelta": paradas_ruta.vuelta, "color": v.color}|tojson }}</script>{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if ruta %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/admin_ruta.js', v=version) }}" defer></script>{% endif %}
+{% endblock %}

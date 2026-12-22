@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ficha %}
+{% block titulo %}Rutas · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina">
+    <h1>Rutas</h1>
+    <p>Las rutas registradas en el piloto. Entra a una para ver su recorrido y sus paradas.</p>
+  </div>
+  <nav class="filtros" aria-label="Filtrar por tipo">
+    <a href="{{ url_for('rutas') }}" {% if not filtro %}aria-current="true"{% endif %}>Todas</a>
+    <a href="{{ url_for('rutas', tipo='urbana') }}" {% if filtro == 'urbana' %}aria-current="true"{% endif %}>Urbanas</a>
+    <a href="{{ url_for('rutas', tipo='suburbana') }}" {% if filtro == 'suburbana' %}aria-current="true"{% endif %}>Suburbanas</a>
+  </nav>
+  {% if rutas %}
+  <ul class="lista-rutas">
+    {% for r in rutas %}
+    <li><a class="item-ruta" href="{{ url_for('ruta', codigo=r.codigo) }}">
+      {{ ficha(r.codigo, r.color) }}
+      <span><span class="nombre">{{ r.nombre }}</span>
+        <span class="meta">{{ 'Suburbana' if r.tipo == 'suburbana' else 'Urbana' }}{% if r.frecuencia_min %} · cada ~{{ r.frecuencia_min }} min{% endif %}{% if r.horario_inicio and r.horario_fin %} · {{ r.horario_inicio }} a {{ r.horario_fin }}{% endif %}</span>
+        {% if not r.verificada %}<span class="etiqueta aviso">Datos sin verificar</span>{% endif %}
+      </span>
+      <span class="tarifa">{% if r.tarifa %}{{ r.tarifa.monto|dinero(r.tarifa.moneda) }}<small>{{ r.tarifa.fecha_verificacion|fecha }}</small>{% else %}<small>Sin tarifa</small>{% endif %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="vacio"><p>No hay rutas {% if filtro %}de este tipo {% endif %}registradas todavía.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

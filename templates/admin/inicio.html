@@ -1,0 +1,62 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import ficha %}
+{% block titulo %}Resumen · Administración · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina"><h1>Resumen</h1><p>Los indicadores con los que se evalúa el piloto: facilidad de consulta, precisión de los datos y satisfacción.</p></div>
+
+  <h2>Uso</h2>
+  <div class="cuadricula">
+    <div class="cifra"><b class="num">{{ e.planificaciones }}</b><span>Viajes buscados</span><small>{{ e.planificaciones_7d }} en los últimos 7 días</small></div>
+    <div class="cifra"><b class="num">{% if e.ms_promedio is not none %}{{ e.ms_promedio }} ms{% else %}—{% endif %}</b><span>Tiempo medio de consulta</span><small>{% if e.ms_promedio_7d is not none %}{{ e.ms_promedio_7d }} ms en 7 días{% else %}Sin datos aún{% endif %}</small></div>
+    <div class="cifra"><b class="num">{% if e.pct_sin_resultado is not none %}{{ e.pct_sin_resultado }}%{% else %}—{% endif %}</b><span>Búsquedas sin resultado</span><small>Zonas donde faltan paradas</small></div>
+    <div class="cifra"><b class="num">{% if e.satisfaccion.media is not none %}{{ e.satisfaccion.media|string|replace('.', ',') }}<small style="display:inline;font-size:1rem"> / 5</small>{% else %}—{% endif %}</b><span>Satisfacción</span><small>{{ e.satisfaccion.n }} valoración{{ 'es' if e.satisfaccion.n != 1 }}</small></div>
+  </div>
+
+  <div class="dos-col">
+    <section class="tarjeta" aria-labelledby="t-ver">
+      <h2 id="t-ver">Datos verificados en campo</h2>
+      {% for nombre, clave in (('Rutas', 'rutas'), ('Paradas', 'paradas'), ('Tarifas oficiales', 'tarifas')) %}
+        {% set d = e.verificado[clave] %}
+        <div style="margin-bottom:.9rem"><div style="display:flex;justify-content:space-between"><span>{{ nombre }}</span><b class="num">{% if d.pct is not none %}{{ d.pct }}%{% else %}—{% endif %}</b></div>
+          <div class="barra" role="img" aria-label="{{ nombre }}: {{ d.verificadas }} de {{ d.total }} verificadas"><i style="width:{{ d.pct or 0 }}%"></i></div>
+          <span class="pequeno suave">{{ d.verificadas }} de {{ d.total }}</span></div>
+      {% endfor %}
+    </section>
+    <section class="tarjeta" aria-labelledby="t-act">
+      <h2 id="t-act">Consultas por día</h2>
+      <div class="barras7">{% for d in e.actividad %}<div><b class="num">{{ d.total }}</b><i style="height:{{ d.alto }}%"></i><span>{{ d.etiqueta }}</span></div>{% endfor %}</div>
+    </section>
+    <section class="tarjeta" aria-labelledby="t-top">
+      <h2 id="t-top">Rutas más buscadas</h2>
+      {% if e.top_rutas %}<ol style="margin:0;padding-left:1.2rem">{% for r in e.top_rutas %}<li style="margin-bottom:.35rem">{{ ficha(r.codigo, r.color) }} {{ r.nombre }} <span class="suave">· {{ r.veces }}</span></li>{% endfor %}</ol>
+      {% else %}<p class="suave">Todavía no hay consultas registradas.</p>{% endif %}
+    </section>
+    <section class="tarjeta" aria-labelledby="t-inc">
+      <h2 id="t-inc">Incidencias</h2>
+      <div class="acciones" style="margin-bottom:.75rem">
+        {% for estado, n in e.incidencias.items() %}<a href="{{ url_for('admin_incidencias', estado=estado) }}" class="etiqueta {{ {'validada':'ok','pendiente':'aviso','rechazada':'error','resuelta':'info'}[estado] }}" style="text-decoration:none">{{ estado_incidencia[estado] }}: {{ n }}</a>{% endfor %}
+      </div>
+      {% if pendientes %}
+      <ul style="list-style:none;margin:0;padding:0">{% for i in pendientes %}<li style="padding:.4rem 0;border-top:1px solid var(--linea-suave)"><span class="etiqueta">{{ tipo_incidencia[i.tipo] }}</span> {% if i.origen == 'conductor' %}<span class="etiqueta info">Conductor</span>{% endif %} {{ i.descripcion[:90] }}{% if i.descripcion|length > 90 %}…{% endif %}</li>{% endfor %}</ul>
+      <p style="margin-top:.75rem"><a class="boton boton-s" href="{{ url_for('admin_incidencias') }}">Revisar pendientes</a></p>
+      {% else %}<p class="suave">No hay incidencias pendientes.</p>{% endif %}
+    </section>
+  </div>
+
+  <section style="margin-top:1.5rem">
+    <h2>Exportar datos</h2>
+    <p class="suave">Archivos CSV para Excel, para anexar al informe final del proyecto.</p>
+    <div class="acciones">
+      {% for t, n in (('rutas', 'Rutas'), ('paradas', 'Paradas'), ('tarifas', 'Tarifas'), ('incidencias', 'Incidencias')) %}<a class="boton boton-sec boton-s" href="{{ url_for('admin_exportar', tabla=t) }}">{{ n }}</a>{% endfor %}
+    </div>
+  </section>
+
+  <section style="margin-top:1.5rem">
+    <h2>Actividad reciente</h2>
+    <div class="tabla-caja"><table class="tabla"><thead><tr><th>Fecha</th><th>Evento</th><th>Detalle</th><th>IP</th></tr></thead><tbody>
+      {% for ev in eventos %}<tr><td class="num">{{ ev.fecha|fecha_hora }}</td><td>{{ ev.tipo }}</td><td>{{ ev.detalle }}</td><td class="suave">{{ ev.ip }}</td></tr>{% else %}<tr><td colspan="4" class="suave">Sin actividad.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</div>
+{% endblock %}

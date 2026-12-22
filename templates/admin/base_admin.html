@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block admin_nav %}
+<nav class="admin-nav" aria-label="Administración">
+  <a href="{{ url_for('admin_inicio') }}" {% if endpoint == 'admin_inicio' %}aria-current="page"{% endif %}>Resumen</a>
+  <a href="{{ url_for('admin_rutas') }}" {% if endpoint in ('admin_rutas', 'admin_ruta', 'admin_ruta_nueva') %}aria-current="page"{% endif %}>Rutas</a>
+  <a href="{{ url_for('admin_paradas') }}" {% if endpoint == 'admin_paradas' %}aria-current="page"{% endif %}>Paradas</a>
+  <a href="{{ url_for('admin_tarifas') }}" {% if endpoint == 'admin_tarifas' %}aria-current="page"{% endif %}>Tarifas</a>
+  <a href="{{ url_for('admin_incidencias') }}" {% if endpoint == 'admin_incidencias' %}aria-current="page"{% endif %}>Incidencias{% if pendientes_nav %}<span class="insignia">{{ pendientes_nav }}</span>{% endif %}</a>
+  <a href="{{ url_for('admin_usuarios') }}" {% if endpoint == 'admin_usuarios' %}aria-current="page"{% endif %}>Usuarios</a>
+</nav>
+{% endblock %}
+{% block pie %}{% endblock %}

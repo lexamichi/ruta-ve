@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block titulo %}Mi cuenta · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor contenedor-estrecho">
+  <div class="encabezado-pagina">
+    {% if forzado %}<h1>Cambia tu contraseña</h1><p>La contraseña actual es provisional. Elige una nueva para continuar.</p>
+    {% else %}<h1>Mi cuenta</h1><p>Sesión iniciada como <b>{{ usuario.usuario }}</b> ({{ etiqueta_rol[usuario.rol]|lower }}).</p>{% endif %}
+  </div>
+  <form method="post" class="tarjeta">
+    {{ csrf() }}
+    <label class="campo"><span>Contraseña actual</span><input type="password" name="actual" autocomplete="current-password" required {% if forzado %}autofocus{% endif %}></label>
+    <label class="campo"><span>Contraseña nueva</span><input type="password" name="nueva" autocomplete="new-password" required minlength="{{ min_clave }}"><small>Mínimo {{ min_clave }} caracteres.</small></label>
+    <label class="campo"><span>Repite la contraseña nueva</span><input type="password" name="repetir" autocomplete="new-password" required></label>
+    <button class="boton" type="submit">Guardar contraseña</button>
+  </form>
+  {% if not forzado %}<p class="pequeno" style="margin-top:1rem"><a href="{{ url_for('mis_reportes') }}">Ver mis reportes</a></p>{% endif %}
+</div>
+{% endblock %}
+{% block pie %}{% endblock %}

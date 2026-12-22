@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icono %}
+{% block titulo %}Planificar viaje · RUTA VE{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block contenido %}
+<div class="app-mapa">
+  <section class="panel" aria-labelledby="t-plan">
+    <h1 id="t-plan" style="font-size:1.6rem">¿A dónde vas?</h1>
+
+    {% if not paradas %}
+      <div class="vacio"><p>Todavía no hay rutas cargadas. Cuando el administrador registre las paradas, podrás planificar tu viaje aquí.</p></div>
+    {% else %}
+    <p id="ayuda-mapa" class="ayuda-mapa" hidden></p>
+    <form id="form-plan" novalidate>
+      <div class="punto" data-punto="o">
+        <span class="marcador o" aria-hidden="true"></span>
+        <input type="text" id="in-o" list="lista-paradas" autocomplete="off" placeholder="Origen: parada o lugar" aria-label="Origen">
+        <button type="button" class="boton boton-sec boton-icono" data-ubicacion="o" title="Usar mi ubicación" aria-label="Usar mi ubicación como origen">{{ icono('ubicacion') }}</button>
+        <button type="button" class="boton boton-sec boton-icono" data-mapa="o" title="Elegir en el mapa" aria-label="Elegir el origen en el mapa">{{ icono('mapa-pin') }}</button>
+      </div>
+      <div class="cambiar"><button type="button" class="boton boton-sec boton-s" id="cambiar">{{ icono('cambiar') }} Invertir</button></div>
+      <div class="punto" data-punto="d">
+        <span class="marcador d" aria-hidden="true"></span>
+        <input type="text" id="in-d" list="lista-paradas" autocomplete="off" placeholder="Destino: parada o lugar" aria-label="Destino">
+        <button type="button" class="boton boton-sec boton-icono" data-ubicacion="d" title="Usar mi ubicación" aria-label="Usar mi ubicación como destino">{{ icono('ubicacion') }}</button>
+        <button type="button" class="boton boton-sec boton-icono" data-mapa="d" title="Elegir en el mapa" aria-label="Elegir el destino en el mapa">{{ icono('mapa-pin') }}</button>
+      </div>
+      <datalist id="lista-paradas">{% for p in paradas %}<option value="{{ p.nombre }}">{% endfor %}</datalist>
+      <div class="opciones-busqueda">
+        <label class="pequeno" for="radio">Caminar hasta</label>
+        <select id="radio"><option value="300">300 m</option><option value="500" selected>500 m</option><option value="800">800 m</option><option value="1200">1,2 km</option></select>
+        <button class="boton" type="submit" id="buscar" style="margin-left:auto">Buscar ruta</button>
+      </div>
+    </form>
+    <p class="pequeno suave" id="pista">Escribe el nombre de una parada, toca el mapa o usa tu ubicación.</p>
+    <div id="resultados" aria-live="polite"></div>
+    <p class="nota">Tiempos estimados con las paradas registradas y distancias en línea recta: úsalos como referencia.</p>
+    {% if total_avisos %}<p class="alerta"><a href="{{ url_for('avisos') }}">{{ total_avisos }} aviso{{ 's' if total_avisos != 1 }} vigente{{ 's' if total_avisos != 1 }}</a> sobre desvíos o interrupciones.</p>{% endif %}
+    {% endif %}
+  </section>
+  <div id="mapa" class="mapa" role="region" aria-label="Mapa de rutas y paradas"></div>
+</div>
+<script id="datos-inicio" type="application/json">{{ {"paradas": paradas, "red": red, "centro": centro_mapa}|tojson }}</script>
+{% endblock %}
+{% block pie %}{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/inicio.js', v=version) }}" defer></script>
+{% endblock %}

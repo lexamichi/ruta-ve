@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor contenedor-estrecho">
+  <div class="vacio">
+    <h1>{{ titulo }}</h1>
+    <p>{{ mensaje }}</p>
+    <a class="boton" href="{{ url_for('inicio') }}">Volver al inicio</a>
+  </div>
+</div>
+{% endblock %}
+{% block pie %}{% endblock %}

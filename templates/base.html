@@ -1,0 +1,99 @@
+{% from "_macros.html" import icono, csrf %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block titulo %}RUTA VE · Transporte público en Barquisimeto{% endblock %}</title>
+<meta name="description" content="Consulta rutas, paradas, tarifas y avisos del transporte público en Barquisimeto, y planifica tu viaje.">
+<meta name="theme-color" content="#12222b">
+<link rel="manifest" href="{{ url_for('manifiesto') }}">
+<link rel="icon" href="{{ url_for('static', filename='img/icono.svg') }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icono-192.png') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Public+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css', v=version) }}">
+{% block cabeza %}{% endblock %}
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ruta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="i-tarifa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></symbol>
+  <symbol id="i-aviso" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+  <symbol id="i-reportar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-ubicacion" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-mapa-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-cambiar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></symbol>
+</svg>
+
+<header class="cabecera">
+  <a class="marca" href="{{ url_for('inicio') }}" aria-label="RUTA VE, ir al inicio">RUTA <span class="ficha">VE</span></a>
+  <nav class="nav-escritorio" aria-label="Principal">
+    <a href="{{ url_for('inicio') }}" {% if endpoint == 'inicio' %}aria-current="page"{% endif %}>Planificar</a>
+    <a href="{{ url_for('rutas') }}" {% if endpoint in ('rutas', 'ruta') %}aria-current="page"{% endif %}>Rutas</a>
+    <a href="{{ url_for('tarifas') }}" {% if endpoint == 'tarifas' %}aria-current="page"{% endif %}>Tarifas</a>
+    <a href="{{ url_for('avisos') }}" {% if endpoint == 'avisos' %}aria-current="page"{% endif %}>Avisos{% if n_avisos() %} ({{ n_avisos() }}){% endif %}</a>
+    <a href="{{ url_for('reportar') }}" {% if endpoint == 'reportar' %}aria-current="page"{% endif %}>Reportar</a>
+  </nav>
+  <div class="cuenta-menu">
+    {% if usuario %}
+      <span class="quien">{{ usuario.usuario }}</span>
+      {% if es_admin %}<a href="{{ url_for('admin_inicio') }}">Administración</a>{% endif %}
+      <a href="{{ url_for('cuenta') }}">Cuenta</a>
+      <form method="post" action="{{ url_for('salir') }}" data-salir>{{ csrf() }}<button class="enlace" type="submit">Salir</button></form>
+    {% else %}
+      <a href="{{ url_for('login') }}">Entrar</a>
+    {% endif %}
+  </div>
+</header>
+
+{% block admin_nav %}{% endblock %}
+
+<main id="contenido">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+    <ul class="mensajes" style="max-width:1040px;margin:1rem auto 0;padding:0 1rem" role="status">
+      {% for cat, texto in mensajes %}<li class="mensaje {{ cat }}">{{ texto }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+</main>
+
+{% block pie %}
+<footer class="pie">
+  {% block valorar %}
+  <section class="valorar" aria-labelledby="t-valorar" id="valorar">
+    <h2 id="t-valorar" style="font-size:1rem;margin:0">¿Te sirvió RUTA VE?</h2>
+    <div class="estrellas" role="group" aria-label="Valoración de 1 a 5">
+      {% for n in range(1, 6) %}<button type="button" data-valor="{{ n }}" aria-pressed="false" aria-label="{{ n }} de 5">{{ n }}</button>{% endfor %}
+    </div>
+    <div class="extremos" aria-hidden="true"><span>Nada útil</span><span>Muy útil</span></div>
+    <div id="valorar-extra" hidden>
+      <label class="campo" style="margin-top:.75rem"><span>¿Qué mejorarías? (opcional)</span><textarea id="valorar-texto" maxlength="300" style="min-height:70px"></textarea></label>
+      <button class="boton boton-s" type="button" id="valorar-enviar">Enviar valoración</button>
+    </div>
+    <p id="valorar-estado" class="pequeno suave" role="status" style="margin:.5rem 0 0"></p>
+  </section>
+  {% endblock %}
+  <p style="margin-top:1rem">Los tiempos son estimaciones calculadas con las paradas registradas. Tarifas y horarios son los últimos datos verificados: confírmalos con el conductor.</p>
+  <p>RUTA VE {{ version }} · Proyecto de Implantación de Sistemas, UNEFA Núcleo Lara · Mapas © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+</footer>
+{% endblock %}
+
+<nav class="tabs" aria-label="Principal">
+  <a href="{{ url_for('inicio') }}" {% if endpoint == 'inicio' %}aria-current="page"{% endif %}>{{ icono('mapa-pin') }}Planificar</a>
+  <a href="{{ url_for('rutas') }}" {% if endpoint in ('rutas', 'ruta') %}aria-current="page"{% endif %}>{{ icono('lista') }}Rutas</a>
+  <a href="{{ url_for('tarifas') }}" {% if endpoint == 'tarifas' %}aria-current="page"{% endif %}>{{ icono('tarifa') }}Tarifas</a>
+  <a href="{{ url_for('avisos') }}" {% if endpoint == 'avisos' %}aria-current="page"{% endif %}>{{ icono('aviso') }}Avisos{% if n_avisos() %}<span class="insignia" aria-label="{{ n_avisos() }} avisos vigentes">{{ n_avisos() }}</span>{% endif %}</a>
+  <a href="{{ url_for('reportar') }}" {% if endpoint == 'reportar' %}aria-current="page"{% endif %}>{{ icono('reportar') }}Reportar</a>
+</nav>
+
+<script src="{{ url_for('static', filename='js/comun.js', v=version) }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

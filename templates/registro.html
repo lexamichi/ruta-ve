@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block titulo %}Crear cuenta · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor contenedor-estrecho">
+  <div class="encabezado-pagina"><h1>Crear cuenta</h1><p>Es opcional. Sirve para ver cómo avanzan tus reportes. No pedimos correo ni datos personales.</p></div>
+  <form method="post" class="tarjeta">
+    {{ csrf() }}
+    <label class="campo"><span>Usuario</span><input type="text" name="usuario" value="{{ v.usuario }}" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" pattern="[a-z0-9_.\-]+"><small>De 3 a 30 caracteres: minúsculas, números, punto, guion o guion bajo.</small></label>
+    <label class="campo"><span>Nombre (opcional)</span><input type="text" name="nombre" value="{{ v.nombre }}" maxlength="60" autocomplete="name"></label>
+    <label class="campo"><span>Contraseña</span><input type="password" name="clave" autocomplete="new-password" required minlength="{{ min_clave }}"><small>Mínimo {{ min_clave }} caracteres.</small></label>
+    <label class="campo"><span>Repite la contraseña</span><input type="password" name="repetir" autocomplete="new-password" required></label>
+    <div class="acciones"><button class="boton" type="submit">Crear cuenta</button><a href="{{ url_for('login') }}">Ya tengo cuenta</a></div>
+  </form>
+</div>
+{% endblock %}
+{% block pie %}{% endblock %}

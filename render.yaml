@@ -1,0 +1,25 @@
+# Blueprint de Render: New > Blueprint > elige este repositorio.
+services:
+  - type: web
+    name: ruta-ve
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements-produccion.txt
+    startCommand: gunicorn --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:$PORT wsgi:application
+    healthCheckPath: /salud
+    envVars:
+      - key: DATABASE_URL        # URI del Session pooler de Supabase (puerto 5432)
+        sync: false
+      - key: RUTAVE_CLAVE_ADMIN  # contraseña inicial del admin (te pedirá cambiarla)
+        sync: false
+      - key: RUTAVE_CLAVE_SECRETA
+        generateValue: true
+      - key: RUTAVE_COOKIE_SEGURA
+        value: "1"
+      - key: RUTAVE_PROXY
+        value: "1"
+      - key: RUTAVE_DATOS
+        value: /tmp/rutave
+      - key: RUTAVE_DEMO         # pon 0 cuando tengas datos reales
+        value: "1"

@@ -1,0 +1,17 @@
+{
+  "name": "RUTA VE · Transporte público en Barquisimeto",
+  "short_name": "RUTA VE",
+  "description": "Consulta rutas, paradas, tarifas y avisos del transporte público, y planifica tu viaje.",
+  "lang": "es-VE",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#edf1f2",
+  "theme_color": "#12222b",
+  "icons": [
+    { "src": "/static/img/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/img/icono.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

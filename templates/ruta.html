@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ficha %}
+{% block titulo %}Ruta {{ r.codigo }} · RUTA VE{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <p class="pequeno"><a href="{{ url_for('rutas') }}">‹ Todas las rutas</a></p>
+  <div class="cabecera-ruta">
+    {{ ficha(r.codigo, r.color, true) }}
+    <div>
+      <h1>{{ r.nombre }}</h1>
+      <span class="etiqueta">{{ 'Suburbana' if r.tipo == 'suburbana' else 'Urbana' }}</span>
+      {% if r.verificada %}<span class="etiqueta ok">Verificada en campo el {{ r.verificada_en|fecha }}</span>{% else %}<span class="etiqueta aviso">Datos sin verificar en campo</span>{% endif %}
+    </div>
+  </div>
+  {% if r.descripcion %}<p>{{ r.descripcion }}</p>{% endif %}
+
+  {% set principal = r.tarifas|selectattr('condicion', 'equalto', 'general')|first %}
+  <div class="datos-ruta">
+    <div class="dato"><b>{% if r.frecuencia_min %}~{{ r.frecuencia_min }} min{% else %}—{% endif %}</b><span>Frecuencia de referencia</span></div>
+    <div class="dato"><b>{% if r.horario_inicio and r.horario_fin %}{{ r.horario_inicio }} – {{ r.horario_fin }}{% else %}—{% endif %}</b><span>Horario</span></div>
+    <div class="dato"><b>{% if principal %}{{ principal.monto|dinero(principal.moneda) }}{% elif r.tarifas %}{{ r.tarifas[0].monto|dinero(r.tarifas[0].moneda) }}{% else %}—{% endif %}</b><span>Pasaje{% if principal %} · verificado el {{ principal.fecha_verificacion|fecha }}{% endif %}</span></div>
+    <div class="dato"><b>{{ r.paradas.ida|length }}{% if r.paradas.vuelta %} / {{ r.paradas.vuelta|length }}{% endif %}</b><span>Paradas{% if r.paradas.vuelta %} (ida / vuelta){% endif %}</span></div>
+  </div>
+
+  {% if r.avisos %}
+  <h2>Avisos vigentes</h2>
+  <ul class="lista-avisos" style="margin-bottom:1.25rem">
+    {% for a in r.avisos %}
+    <li class="aviso"><div class="linea"><span class="etiqueta aviso">{{ tipo_incidencia[a.tipo] }}</span><span class="pequeno suave">{{ a.creada|hace }}</span></div><p>{{ a.descripcion }}</p></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if r.paradas.ida or r.paradas.vuelta %}
+  <div class="detalle-ruta">
+    <div>
+      {% if r.paradas.ida and r.paradas.vuelta %}
+      <div class="conmutador" role="group" aria-label="Sentido del recorrido">
+        <button type="button" data-sentido="ida" aria-pressed="true">Ida</button>
+        <button type="button" data-sentido="vuelta" aria-pressed="false">Vuelta</button>
+      </div>
+      {% endif %}
+      {% for sentido in ('ida', 'vuelta') %}{% if r.paradas[sentido] %}
+      <ol class="paradas-linea" data-sentido="{{ sentido }}" style="--c:{{ r.color }}" {% if sentido == 'vuelta' and r.paradas.ida %}hidden{% endif %} aria-label="Paradas, sentido {{ sentido }}">
+        {% for p in r.paradas[sentido] %}
+        <li><button type="button" data-i="{{ loop.index0 }}"><b>{{ p.nombre }}</b>{% if p.referencia %}<small>{{ p.referencia }}</small>{% endif %}</button></li>
+        {% endfor %}
+      </ol>
+      {% endif %}{% endfor %}
+    </div>
+    <div id="mapa" class="mapa mapa-completo" role="region" aria-label="Recorrido de la ruta {{ r.codigo }}"></div>
+  </div>
+  {% else %}
+  <div class="vacio"><p>Esta ruta todavía no tiene paradas registradas.</p></div>
+  {% endif %}
+
+  {% if r.tarifas %}
+  <h2 style="margin-top:1.5rem">Tarifas</h2>
+  <div class="tabla-caja"><table class="tabla">
+    <thead><tr><th>Condición</th><th class="der">Monto</th><th>Origen</th><th>Verificada el</th></tr></thead>
+    <tbody>{% for t in r.tarifas %}<tr><td>{{ t.condicion|capitalize }}</td><td class="der num">{{ t.monto|dinero(t.moneda) }}</td><td>{% if t.origen == 'oficial' %}<span class="etiqueta ok">Oficial</span>{% else %}<span class="etiqueta aviso">Reportada por usuarios</span>{% endif %}</td><td>{{ t.fecha_verificacion|fecha }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  <div class="acciones" style="margin-top:1.5rem"><a class="boton boton-sec" href="{{ url_for('reportar', ruta=r.id) }}">Reportar un problema en esta ruta</a></div>
+</div>
+<script id="datos-ruta" type="application/json">{{ r|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ruta.js', v=version) }}" defer></script>
+{% endblock %}

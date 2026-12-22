@@ -1,0 +1,20 @@
+[Unit]
+Description=RUTA VE - transporte publico en Barquisimeto
+After=network.target
+
+[Service]
+Type=simple
+User=rutave
+Group=rutave
+WorkingDirectory=/opt/rutave
+Environment=RUTAVE_DATOS=/opt/rutave/datos
+Environment=RUTAVE_PROXY=1
+Environment=RUTAVE_COOKIE_SEGURA=1
+# Con PostgreSQL, descomenta y pon tu conexion (mejor en un EnvironmentFile con permisos 600):
+# Environment=DATABASE_URL=postgresql://usuario:clave@host:5432/base
+ExecStart=/opt/rutave/venv/bin/gunicorn --workers 2 --threads 4 --timeout 60 --bind 127.0.0.1:5000 wsgi:application
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

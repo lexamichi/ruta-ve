@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, icono %}
+{% block titulo %}Reportar un problema · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor contenedor-estrecho">
+  <div class="encabezado-pagina">
+    <h1>Reportar un problema</h1>
+    <p>¿Hay un desvío, un retraso o una ruta que no está pasando? Cuéntanos. Un administrador lo revisa antes de publicarlo.</p>
+  </div>
+  <form method="post" class="tarjeta" id="form-reporte" novalidate>
+    {{ csrf() }}
+    <div class="hp" aria-hidden="true"><label>No llenar<input type="text" name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
+    <label class="campo"><span>Ruta (opcional)</span>
+      <select name="ruta_id">
+        <option value="">No sé / afecta a varias</option>
+        {% for r in rutas %}<option value="{{ r.id }}" {% if v.ruta_id|string == r.id|string %}selected{% endif %}>{{ r.codigo }} · {{ r.nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="campo"><span>¿Qué pasó?</span>
+      <select name="tipo" required>
+        <option value="">Elige una opción</option>
+        {% for clave, nombre in tipo_incidencia.items() %}<option value="{{ clave }}" {% if v.tipo == clave %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="campo"><span>Descripción</span>
+      <textarea name="descripcion" required minlength="10" maxlength="500" placeholder="Por ejemplo: la ruta está desviada por la avenida Lara por una obra, y no llega hasta el terminal.">{{ v.descripcion }}</textarea>
+      <small>Entre 10 y 500 caracteres. No incluyas datos personales.</small>
+    </label>
+    <input type="hidden" name="latitud" id="rep-lat" value="{{ v.latitud or '' }}"><input type="hidden" name="longitud" id="rep-lon" value="{{ v.longitud or '' }}">
+    <div class="campo"><button type="button" class="boton boton-sec boton-s" id="rep-ubicar">{{ icono('ubicacion') }} Adjuntar mi ubicación actual</button><small id="rep-estado">Opcional: ayuda a ubicar el problema.</small></div>
+    <div class="acciones"><button class="boton" type="submit">Enviar reporte</button>{% if not usuario %}<span class="pequeno suave"><a href="{{ url_for('login', next=url_for('reportar')) }}">Entrar</a> para seguir el estado de tus reportes.</span>{% endif %}</div>
+  </form>
+  {% if usuario %}<p class="pequeno" style="margin-top:1rem"><a href="{{ url_for('mis_reportes') }}">Ver mis reportes</a></p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ficha %}
+{% block titulo %}Avisos · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina">
+    <h1>Avisos del servicio</h1>
+    <p>Desvíos, retrasos e interrupciones ya revisados por la administración. Los avisos se retiran solos cuando vencen.</p>
+  </div>
+  {% if avisos %}
+  <ul class="lista-avisos">
+    {% for a in avisos %}
+    <li class="aviso">
+      <div class="linea">
+        <span class="etiqueta aviso">{{ tipo_incidencia[a.tipo] }}</span>
+        {% if a.ruta_codigo %}<a href="{{ url_for('ruta', codigo=a.ruta_codigo) }}" style="text-decoration:none">{{ ficha(a.ruta_codigo, a.ruta_color) }}</a>{% else %}<span class="etiqueta">General</span>{% endif %}
+        <span class="pequeno suave">{{ a.creada|hace }}</span>
+      </div>
+      <p>{{ a.descripcion }}</p>
+      <p class="pie-aviso">Vigente hasta {{ a.vence|fecha_hora }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="vacio"><p>No hay avisos vigentes. Si ves un desvío o una interrupción, avísanos.</p><a class="boton" href="{{ url_for('reportar') }}">Reportar un problema</a></div>
+  {% endif %}
+</div>
+{% endblock %}

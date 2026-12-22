@@ -1,0 +1,26 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import ficha, csrf %}
+{% block titulo %}Rutas · Administración · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina" style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap">
+    <div><h1>Rutas</h1><p>Crea rutas, ordena sus paradas por sentido y márcalas como verificadas cuando las compruebes en campo.</p></div>
+    <a class="boton" href="{{ url_for('admin_ruta_nueva') }}">Nueva ruta</a>
+  </div>
+  <div class="tabla-caja"><table class="tabla">
+    <thead><tr><th>Ruta</th><th>Tipo</th><th class="der">Paradas ida / vuelta</th><th>Tarifa</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for f in filas %}{% set r = f.r %}
+      <tr>
+        <td><a href="{{ url_for('admin_ruta', ruta_id=r.id) }}" style="text-decoration:none;display:inline-flex;gap:.5rem;align-items:center;color:inherit">{{ ficha(r.codigo, r.color) }} <b>{{ r.nombre }}</b></a></td>
+        <td>{{ 'Suburbana' if r.tipo == 'suburbana' else 'Urbana' }}</td>
+        <td class="der num">{{ f.n_ida }} / {{ f.n_vuelta }}</td>
+        <td>{% if f.tiene_tarifa %}<span class="etiqueta ok">Con tarifa</span>{% else %}<span class="etiqueta aviso">Sin tarifa</span>{% endif %}</td>
+        <td>{% if not r.activa %}<span class="etiqueta">Inactiva</span> {% endif %}{% if r.verificada %}<span class="etiqueta ok">Verificada</span>{% else %}<span class="etiqueta aviso">Sin verificar</span>{% endif %}</td>
+        <td class="der"><a class="boton boton-sec boton-s" href="{{ url_for('admin_ruta', ruta_id=r.id) }}">Editar</a></td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="suave">No hay rutas. Crea la primera con “Nueva ruta”.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

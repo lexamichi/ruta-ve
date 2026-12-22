@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block titulo %}Entrar · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor contenedor-estrecho">
+  <div class="encabezado-pagina"><h1>Entrar</h1><p>Con tu cuenta puedes seguir el estado de tus reportes. Los conductores y administradores usan el mismo acceso.</p></div>
+  <form method="post" class="tarjeta">
+    {{ csrf() }}<input type="hidden" name="next" value="{{ siguiente }}">
+    <label class="campo"><span>Usuario</span><input type="text" name="usuario" value="{{ usuario_intento }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+    <label class="campo"><span>Contraseña</span><input type="password" name="clave" autocomplete="current-password" required></label>
+    <div class="acciones"><button class="boton" type="submit">Entrar</button><a href="{{ url_for('registro') }}">Crear una cuenta</a></div>
+  </form>
+</div>
+{% endblock %}
+{% block pie %}{% endblock %}

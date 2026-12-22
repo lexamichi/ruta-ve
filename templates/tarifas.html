@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ficha %}
+{% block titulo %}Tarifas · RUTA VE{% endblock %}
+{% block contenido %}
+<div class="contenedor">
+  <div class="encabezado-pagina">
+    <h1>Tarifas</h1>
+    <p>Cada monto muestra la fecha en que se verificó. Las tarifas “reportadas” vienen de usuarios y todavía no fueron confirmadas por la administración.</p>
+  </div>
+  {% if tarifas %}
+  <div class="tabla-caja"><table class="tabla">
+    <thead><tr><th>Ruta</th><th>Condición</th><th class="der">Monto</th><th>Origen</th><th>Verificada el</th><th>Fuente</th></tr></thead>
+    <tbody>
+    {% for t in tarifas %}
+      <tr>
+        <td><a href="{{ url_for('ruta', codigo=t.ruta_codigo) }}" style="text-decoration:none;display:inline-flex;gap:.5rem;align-items:center;color:inherit">{{ ficha(t.ruta_codigo, t.ruta_color) }} <span>{{ t.ruta_nombre }}</span></a></td>
+        <td>{{ t.condicion|capitalize }}</td>
+        <td class="der num"><b>{{ t.monto|dinero(t.moneda) }}</b></td>
+        <td>{% if t.origen == 'oficial' %}<span class="etiqueta ok">Oficial</span>{% else %}<span class="etiqueta aviso">Reportada</span>{% endif %}</td>
+        <td class="num">{{ t.fecha_verificacion|fecha }}</td>
+        <td class="suave">{{ t.fuente or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="vacio"><p>Aún no hay tarifas registradas.</p></div>
+  {% endif %}
+</div>
+{% endblock %}
