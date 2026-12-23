@@ -72,8 +72,8 @@
     { id: 'local', nombre: 'Calles', oculto: true, url: '/tiles/{z}/{x}/{y}.png', clase: 'teselas-calles', atribucion: OSM }
   ];
 
-  function leerPreferencia() { try { return localStorage.getItem('rv-mapa'); } catch (e) { return null; } }
-  function guardarPreferencia(v) { try { localStorage.setItem('rv-mapa', v); } catch (e) { /* sin almacenamiento */ } }
+  function leerPreferencia() { try { return localStorage.getItem('rv-mapa-2'); } catch (e) { return null; } }
+  function guardarPreferencia(v) { try { localStorage.setItem('rv-mapa-2', v); } catch (e) { /* sin almacenamiento */ } }
 
   /** Mapa Leaflet. Opciones de Leaflet en `opciones`; `opciones.selector === false` oculta el cambio de capa. */
   function crearMapa(contenedor, centro, opciones) {
