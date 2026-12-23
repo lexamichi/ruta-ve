@@ -61,21 +61,15 @@
     try { return JSON.parse(nodo.textContent); } catch (e) { return null; }
   }
 
-  /* Proveedores de teselas, en orden de preferencia. Si uno falla de forma sostenida
-     (bloqueo, red, límite), el mapa pasa solo al siguiente. */
+  /* Proveedores de teselas. Todos salen de OpenStreetMap (sin clave de API). "Oscuro" es el mismo mapa con un
+     filtro CSS (.teselas-oscuro). Si uno falla de forma sostenida, se pasa al `siguiente`; el último es el
+     proxy del propio servidor (/tiles/). */
+  var OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   var PROVEEDORES = [
-    { id: 'oscuro', nombre: 'Oscuro',
-      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      opciones: { subdomains: 'abcd', maxZoom: 19, detectRetina: false },
-      atribucion: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>' },
-    { id: 'calles', nombre: 'Calles',
-      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      opciones: { maxZoom: 19 },
-      atribucion: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
-    { id: 'local', nombre: 'Calles (respaldo)', oculto: true,
-      url: '/tiles/{z}/{x}/{y}.png',
-      opciones: { maxZoom: 19 },
-      atribucion: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }
+    { id: 'oscuro', nombre: 'Oscuro', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', clase: 'teselas-oscuro', atribucion: OSM, siguiente: 'oscuro-local' },
+    { id: 'calles', nombre: 'Calles', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', clase: 'teselas-calles', atribucion: OSM, siguiente: 'local' },
+    { id: 'oscuro-local', nombre: 'Oscuro', oculto: true, url: '/tiles/{z}/{x}/{y}.png', clase: 'teselas-oscuro', atribucion: OSM },
+    { id: 'local', nombre: 'Calles', oculto: true, url: '/tiles/{z}/{x}/{y}.png', clase: 'teselas-calles', atribucion: OSM }
   ];
 
   function leerPreferencia() { try { return localStorage.getItem('rv-mapa'); } catch (e) { return null; } }
@@ -97,22 +91,22 @@
       var prov = PROVEEDORES.filter(function (q) { return q.id === id; })[0] || PROVEEDORES[0];
       if (capa) mapa.removeLayer(capa);
       errores = 0; aciertos = 0; actual = prov;
-      capa = L.tileLayer(prov.url, Object.assign({
-        attribution: prov.atribucion, keepBuffer: 4, updateWhenIdle: false, updateWhenZooming: false, updateInterval: 120,
-        crossOrigin: false, className: 'teselas-' + prov.id
-      }, prov.opciones)).addTo(mapa);
+      capa = L.tileLayer(prov.url, {
+        attribution: prov.atribucion, maxZoom: 19, keepBuffer: 4, updateWhenIdle: false, updateWhenZooming: false, updateInterval: 120,
+        crossOrigin: false, className: prov.clase
+      }).addTo(mapa);
       capa.on('tileload', function () { aciertos++; });
       capa.on('tileerror', function () {
         errores++;
         // Con 6 errores y casi ningún acierto, este proveedor no sirve en esta red: se pasa al siguiente.
         if (errores >= 6 && aciertos < 2) {
-          var k = PROVEEDORES.indexOf(actual);
-          if (k >= 0 && k < PROVEEDORES.length - 1) usar(PROVEEDORES[k + 1].id, false);
+          if (actual.siguiente) usar(actual.siguiente, false);
         }
       });
       if (recordar) guardarPreferencia(prov.id);
+      var estilo = prov.clase === 'teselas-oscuro' ? 'oscuro' : 'calles';
       var botones = contenedor.querySelectorAll('.rv-capas button');
-      Array.prototype.forEach.call(botones, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-capa') === prov.id ? 'true' : 'false'); });
+      Array.prototype.forEach.call(botones, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-capa') === estilo ? 'true' : 'false'); });
     }
 
     if (conSelector) {

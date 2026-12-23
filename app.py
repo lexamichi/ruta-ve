@@ -281,7 +281,7 @@ def cabeceras(respuesta: Response) -> Response:
         "script-src 'self'; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src https://fonts.gstatic.com; "
-        "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com; "
+        "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
         "connect-src 'self' https://router.project-osrm.org https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self'; "
         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     ))

@@ -290,6 +290,9 @@ table.tabla { border-collapse: collapse; width: 100%; font-size: .92rem; }
 .zona-peligro { border: 1.5px solid #6b2a26; background: #231312; border-radius: var(--radio); padding: 1rem; margin-top: 1.5rem; }
 .sin-js { display: none; }
 
+/* ---------- Mapa oscuro: las teselas de OpenStreetMap con filtro ---------- */
+.leaflet-container .teselas-oscuro { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55); }
+
 /* ---------- Buscador de lugares ---------- */
 .buscador { margin: 0; }
 .resultados-busqueda { list-style: none; margin: .25rem 0 0; padding: 0; max-height: 11rem; overflow-y: auto; border-radius: var(--radio-s); }
