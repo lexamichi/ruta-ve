@@ -29,22 +29,45 @@
     </section>
 
     {% if ruta %}
-    <section class="tarjeta">
-      <h2>Paradas</h2>
-      <p class="suave">Agrega las paradas en el orden en que las recorre la ruta. Si la ruta de vuelta es distinta, arma también ese sentido. Las paradas se crean en <a href="{{ url_for('admin_paradas') }}">Paradas</a>.</p>
-      <div class="editor-sentidos" id="editor-paradas">
-        {% for s, titulo in (('ida', 'Ida'), ('vuelta', 'Vuelta')) %}
-        <section class="editor" data-sentido="{{ s }}">
-          <h3>{{ titulo }}</h3>
-          <ol class="editor-lista" aria-label="Paradas de {{ titulo|lower }}"></ol>
-          <div class="editor-agregar"><select aria-label="Parada a agregar en {{ titulo|lower }}"></select><button type="button" class="boton boton-sec" data-agregar>Agregar</button></div>
-          {% if s == 'vuelta' %}<button type="button" class="boton boton-sec boton-s" style="margin-top:.5rem" data-invertir>Copiar la ida en orden inverso</button>{% endif %}
-          <input type="hidden" name="paradas_{{ s }}" value="{{ paradas_ruta[s]|map(attribute='id')|join(',') }}">
-        </section>
-        {% endfor %}
+    <section class="tarjeta" id="editor-recorrido">
+      <h2>Recorrido y paradas</h2>
+      <p class="suave">Elige el sentido y arma el recorrido sobre el mapa: <b>Paradas</b> para agregar o crear paradas, <b>Trazado</b> para dibujar el camino que sigue el vehículo. Si la vuelta es distinta, arma también ese sentido. No olvides pulsar <b>Guardar cambios</b>.</p>
+      <div class="conmutador" role="group" aria-label="Sentido que estás editando">
+        <button type="button" data-sentido="ida" aria-pressed="true">Ida</button>
+        <button type="button" data-sentido="vuelta" aria-pressed="false">Vuelta</button>
       </div>
-      <div id="mapa-editor" class="mapa mapa-completo" style="margin-top:1rem;height:320px" role="region" aria-label="Vista previa del recorrido"></div>
-      <p class="pequeno suave sin-js-aviso">El editor de paradas necesita JavaScript activado.</p>
+      <div class="disposicion-paradas">
+        <div>
+          <div id="buscador-ruta"></div>
+          <div class="herramientas" role="toolbar" aria-label="Herramientas del recorrido">
+            <button type="button" class="boton boton-sec boton-s" data-modo="paradas" aria-pressed="true">Paradas</button>
+            <button type="button" class="boton boton-sec boton-s" data-modo="trazado" aria-pressed="false">Trazado</button>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" class="boton boton-sec boton-s" data-accion="calles" title="Pega el recorrido a las calles. Usa tus puntos si dibujaste alguno; si no, usa las paradas.">Ajustar a las calles</button>
+            <button type="button" class="boton boton-sec boton-s" data-accion="deshacer">Deshacer</button>
+            <button type="button" class="boton boton-sec boton-s" data-accion="borrar-trazado">Borrar trazado</button>
+          </div>
+          <div id="mapa-editor" class="mapa mapa-completo" style="height:440px" role="region" aria-label="Mapa para editar el recorrido"></div>
+          <p class="estado-editor" id="ayuda-modo" role="status"></p>
+          <p class="estado-editor" id="resumen-editor" role="status"></p>
+        </div>
+        <div>
+          {% for s, titulo in (('ida', 'Ida'), ('vuelta', 'Vuelta')) %}
+          <section class="editor" data-sentido="{{ s }}" {% if s == 'vuelta' %}hidden{% endif %}>
+            <h3>Paradas de {{ titulo|lower }}</h3>
+            <ol class="editor-lista" aria-label="Paradas de {{ titulo|lower }}"></ol>
+            <label class="campo" style="margin-bottom:.4rem"><span class="solo-lector">Filtrar paradas para agregar</span><input type="search" data-filtro placeholder="Filtrar paradas para agregar…" autocomplete="off"></label>
+            <div class="editor-agregar"><select aria-label="Parada a agregar en {{ titulo|lower }}"></select><button type="button" class="boton boton-sec" data-agregar>Agregar</button></div>
+            {% if s == 'vuelta' %}<button type="button" class="boton boton-sec boton-s" style="margin-top:.5rem" data-invertir>Copiar la ida al revés (paradas y trazado)</button>{% endif %}
+          </section>
+          {% endfor %}
+        </div>
+      </div>
+      <input type="hidden" name="paradas_ida" value="{{ paradas_ruta['ida']|map(attribute='id')|join(',') }}">
+      <input type="hidden" name="paradas_vuelta" value="{{ paradas_ruta['vuelta']|map(attribute='id')|join(',') }}">
+      <input type="hidden" name="trazado_ida" value="">
+      <input type="hidden" name="trazado_vuelta" value="">
+      <p class="pequeno suave sin-js-aviso">El editor de recorrido necesita JavaScript activado.</p>
     </section>
     {% else %}
     <p class="suave" style="margin-top:1rem">Después de crear la ruta podrás agregar sus paradas.</p>
@@ -75,7 +98,7 @@
   </section>
   {% endif %}
 </div>
-{% if ruta %}<script id="datos-ruta-form" type="application/json">{{ {"todas": todas, "ida": paradas_ruta.ida, "vuelta": paradas_ruta.vuelta, "color": v.color}|tojson }}</script>{% endif %}
+{% if ruta %}<script id="datos-ruta-form" type="application/json">{{ {"todas": todas, "ida": paradas_ruta.ida, "vuelta": paradas_ruta.vuelta, "trazado": trazado_ruta, "color": v.color, "centro": centro_mapa}|tojson }}</script>{% endif %}
 {% endblock %}
 {% block scripts %}
 {% if ruta %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>

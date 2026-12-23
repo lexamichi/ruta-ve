@@ -13,12 +13,12 @@
   D.red.forEach(function (linea) {
     if (linea.sentido !== 'ida' && D.red.some(function (l) { return l.codigo === linea.codigo && l.sentido === 'ida'; })) return;
     colores[linea.codigo] = linea.color;
-    L.polyline(linea.puntos, { color: linea.color, weight: 4, opacity: 0.55 })
+    L.polyline(linea.puntos, { color: RV.paraMapa(linea.color), weight: 4, opacity: 0.7 })
       .bindTooltip('Ruta ' + linea.codigo + ' · ' + linea.nombre, { sticky: true }).addTo(mapa);
   });
   var capaParadas = L.layerGroup().addTo(mapa);
   D.paradas.forEach(function (p) {
-    L.circleMarker([p.lat, p.lon], { radius: 4, color: '#12222b', weight: 1.5, fillColor: '#fff', fillOpacity: 1 })
+    L.circleMarker([p.lat, p.lon], { radius: 4, color: '#0b1117', weight: 1.5, fillColor: '#e6edf4', fillOpacity: 1 })
       .bindTooltip(p.nombre).addTo(capaParadas)
       .on('click', function (e) { if (modoMapa) { L.DomEvent.stopPropagation(e); fijarPunto(modoMapa, p.lat, p.lon, p.nombre); } });
   });
@@ -201,9 +201,9 @@
     var limites = [[puntos.o.lat, puntos.o.lon], [puntos.d.lat, puntos.d.lon]];
     var anterior = [puntos.o.lat, puntos.o.lon];
     o.tramos.forEach(function (t, i) {
-      var c = t.ruta.color;
-      L.polyline([anterior, [t.sube.lat, t.sube.lon]], { color: '#12222b', weight: 3, dashArray: '2 7', opacity: 0.9 }).addTo(capaResultado);
-      L.polyline(t.recorrido, { color: '#fff', weight: 10, opacity: 0.9 }).addTo(capaResultado);
+      var c = RV.paraMapa(t.ruta.color);
+      L.polyline([anterior, [t.sube.lat, t.sube.lon]], { color: '#e6edf4', weight: 3, dashArray: '2 7', opacity: 0.9 }).addTo(capaResultado);
+      L.polyline(t.recorrido, { color: '#0b1117', weight: 10, opacity: 0.85 }).addTo(capaResultado);
       L.polyline(t.recorrido, { color: c, weight: 6, opacity: 1 }).addTo(capaResultado);
       var clase = (i === 0 ? 'sube' : 'transbordo');
       [t.sube, t.baja].forEach(function (p, k) {
@@ -214,7 +214,7 @@
       anterior = [t.baja.lat, t.baja.lon];
       t.recorrido.forEach(function (p) { limites.push(p); });
     });
-    L.polyline([anterior, [puntos.d.lat, puntos.d.lon]], { color: '#12222b', weight: 3, dashArray: '2 7', opacity: 0.9 }).addTo(capaResultado);
+    L.polyline([anterior, [puntos.d.lat, puntos.d.lon]], { color: '#e6edf4', weight: 3, dashArray: '2 7', opacity: 0.9 }).addTo(capaResultado);
     mapa.fitBounds(L.latLngBounds(limites), { padding: [40, 40], maxZoom: 16 });
   }
 

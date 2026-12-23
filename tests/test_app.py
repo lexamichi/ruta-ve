@@ -347,3 +347,120 @@ def test_tiles_no_consulta_la_base_de_datos(cliente, monkeypatch):
     monkeypatch.setattr(aplicacion.urllib.request, "urlopen", lambda req, timeout=0: Respuesta())
     assert cliente.get("/tiles/13/2501/3600.png").status_code == 200
     assert consultas == []
+
+
+# ---------- Trazado del recorrido y registro de paradas ----------
+def _ruta_con_paradas(admin):
+    ids = []
+    for n, la, lo in [("Uno", 10.07, -69.40), ("Dos", 10.07, -69.39), ("Tres", 10.07, -69.38)]:
+        r = admin.post("/admin/paradas", data={"nombre": n, "latitud": str(la), "longitud": str(lo),
+                                               "csrf": token_csrf(admin, "/admin/paradas")})
+        assert r.status_code == 302
+    ids = [p["id"] for p in sorted(bd.listar_paradas(), key=lambda p: p["longitud"])]   # de oeste a este
+    admin.post("/admin/rutas/nueva", data={"codigo": "T1", "nombre": "Trazada", "tipo": "urbana", "color": "#00AA77",
+                                           "activa": "1", "csrf": token_csrf(admin, "/admin/rutas/nueva")})
+    ruta = bd.obtener_ruta_por_codigo("T1")
+    return ruta, ids
+
+
+def _guardar(admin, ruta, ids, **extra):
+    datos = {"codigo": "T1", "nombre": "Trazada", "tipo": "urbana", "color": "#112233", "activa": "1",
+             "paradas_ida": ",".join(map(str, ids)), "paradas_vuelta": "",
+             "csrf": token_csrf(admin, f"/admin/rutas/{ruta['id']}")}
+    datos.update(extra)
+    return admin.post(f"/admin/rutas/{ruta['id']}", data=datos)
+
+
+def test_trazado_se_guarda_se_publica_y_se_borra_con_la_ruta(admin):
+    ruta, ids = _ruta_con_paradas(admin)
+    traza = [[10.07, -69.40], [10.0725, -69.395], [10.07, -69.39], [10.0675, -69.385], [10.07, -69.38]]
+    r = _guardar(admin, ruta, ids, trazado_ida=__import__("json").dumps(traza))
+    assert r.status_code == 302
+    assert bd.trazados_de_ruta(ruta["id"]) == {"ida": traza}
+    j = admin.get("/api/rutas/T1").get_json()["ruta"]
+    assert j["trazado"]["ida"] == traza and "vuelta" not in j["trazado"]
+    assert 'rv-capas' not in admin.get("/rutas/T1").get_data(as_text=True)      # el selector lo crea el JS
+    # el editor recibe el trazado guardado
+    assert "0.0725" in admin.get(f"/admin/rutas/{ruta['id']}").get_data(as_text=True) or "10.0725" in admin.get(f"/admin/rutas/{ruta['id']}").get_data(as_text=True)
+    # vaciar el campo borra el trazado
+    _guardar(admin, ruta, ids, trazado_ida="")
+    assert bd.trazados_de_ruta(ruta["id"]) == {}
+    # borrar la ruta borra el trazado
+    _guardar(admin, ruta, ids, trazado_ida=__import__("json").dumps(traza))
+    admin.post(f"/admin/rutas/{ruta['id']}/eliminar", data={"confirmar": "T1", "csrf": token_csrf(admin, f"/admin/rutas/{ruta['id']}")})
+    assert bd.trazados_de_ruta(ruta["id"]) == {}
+
+
+def test_trazado_invalido_se_rechaza_y_no_cambia_nada(admin):
+    import json
+    ruta, ids = _ruta_con_paradas(admin)
+    buena = [[10.07, -69.40], [10.07, -69.38]]
+    _guardar(admin, ruta, ids, trazado_ida=json.dumps(buena))
+    for malo in ("no es json", json.dumps([[10.07, -69.4]] + [["x", "y"]]), json.dumps([[10.07, -69.4, 1], [10.07, -69.3]]),
+                 json.dumps([[40.0, -3.7], [40.1, -3.6]]),                      # Madrid: fuera del área de servicio
+                 json.dumps({"a": 1}), json.dumps([[10.07, -69.4]] * 4001)):
+        r = _guardar(admin, ruta, ids, trazado_ida=malo)
+        assert r.status_code == 200 and "trazado dibujado no es válido" in r.get_data(as_text=True)
+        assert bd.trazados_de_ruta(ruta["id"]) == {"ida": buena}
+
+
+def test_la_red_y_el_planificador_usan_el_trazado(admin):
+    import json
+    ruta, ids = _ruta_con_paradas(admin)
+    traza = [[10.07, -69.40], [10.0725, -69.395], [10.07, -69.39], [10.0675, -69.385], [10.07, -69.38]]
+    _guardar(admin, ruta, ids, trazado_ida=json.dumps(traza))
+    red = [l for l in admin.get("/").get_data(as_text=True).split("\n") if "datos-inicio" in l]
+    assert red and "10.0725" in red[0]                                        # el mapa de inicio dibuja el trazado
+    j = admin.get("/api/planificar?olat=10.07&olon=-69.40&dlat=10.07&dlon=-69.38&radio=300").get_json()
+    tramo = j["opciones"][0]["tramos"][0]
+    assert tramo["ruta"]["codigo"] == "T1"
+    assert [10.0725, -69.395] in tramo["recorrido"] and len(tramo["recorrido"]) > 3
+
+
+def test_parada_duplicada_fuera_de_area_y_forzar(admin):
+    def crear(**c):
+        d = {"nombre": "Plaza", "latitud": "10.0700", "longitud": "-69.3500", "csrf": token_csrf(admin, "/admin/paradas")}
+        d.update(c)
+        return admin.post("/admin/paradas", data=d)
+    assert crear().status_code == 302
+    r = crear(nombre="Otra", latitud="10.07005", longitud="-69.35005")            # a ~7 m
+    assert r.status_code == 200 and "Ya existe la parada" in r.get_data(as_text=True) and len(bd.listar_paradas()) == 1
+    assert 'name="forzar"' in r.get_data(as_text=True) and 'value="Otra"' in r.get_data(as_text=True)   # conserva lo escrito
+    assert crear(nombre="Otra", latitud="10.07005", longitud="-69.35005", forzar="1").status_code == 302
+    assert len(bd.listar_paradas()) == 2
+    r = crear(nombre="Lejos", latitud="40.4", longitud="-3.7")
+    assert "más de 65 km" in r.get_data(as_text=True) and len(bd.listar_paradas()) == 2
+    r = crear(nombre="Signo", latitud="10.07", longitud="69.35")                  # longitud sin el signo menos
+    assert "más de 65 km" in r.get_data(as_text=True)
+    # al editar una parada no choca consigo misma
+    bd.eliminar_parada([x for x in bd.listar_paradas() if x["nombre"] == "Otra"][0]["id"])
+    pid = bd.listar_paradas()[0]["id"]
+    r = admin.post("/admin/paradas", data={"id": str(pid), "nombre": "Plaza Bolívar", "latitud": "10.0700", "longitud": "-69.3500",
+                                           "activa": "1", "csrf": token_csrf(admin, "/admin/paradas")})
+    assert r.status_code == 302 and bd.obtener_parada(pid)["nombre"] == "Plaza Bolívar"
+
+
+def test_api_admin_crea_parada_desde_el_editor(admin, cliente):
+    def enviar(cuerpo, **kw):
+        return admin.post("/admin/api/paradas", json=cuerpo, **kw)
+    r = enviar({"nombre": "Nueva", "referencia": "frente al banco", "latitud": 10.07, "longitud": -69.35})
+    assert r.status_code == 201 and r.get_json()["parada"]["nombre"] == "Nueva"
+    r = enviar({"nombre": "Repetida", "latitud": 10.07003, "longitud": -69.35003})
+    assert r.status_code == 409 and r.get_json()["cercana"]["nombre"] == "Nueva"
+    assert enviar({"nombre": "Repetida", "latitud": 10.07003, "longitud": -69.35003, "forzar": True}).status_code == 201
+    assert enviar({"nombre": "", "latitud": 10.07, "longitud": -69.3}).status_code == 400
+    assert enviar({"nombre": "Lejos", "latitud": 0, "longitud": 0}).status_code == 400
+    # solo JSON (así un formulario de otro sitio no puede disparar la acción)
+    assert admin.post("/admin/api/paradas", data={"nombre": "X", "latitud": "10.07", "longitud": "-69.3"}).status_code == 415
+    assert len(bd.listar_paradas()) == 2
+
+
+def test_api_crear_parada_exige_administrador(cliente):
+    r = cliente.post("/admin/api/paradas", json={"nombre": "X", "latitud": 10.07, "longitud": -69.3})
+    assert r.status_code in (302, 401, 403) and not bd.listar_paradas()
+
+
+def test_pagina_de_paradas_muestra_rutas_y_estado(admin, demo):
+    html = admin.get("/admin/paradas").get_data(as_text=True)
+    assert "filtro-estado" in html and "Sin ruta" not in html or "Sin ruta" in html
+    assert "D1" in html and 'data-sin-rutas="0"' in html

@@ -7,6 +7,7 @@ Producción:   gunicorn wsgi:application   (ver README.md)
 from __future__ import annotations
 
 import logging
+import json
 import math
 import os
 import re
@@ -39,6 +40,7 @@ app.config.update(
     SESSION_COOKIE_SECURE=bool(CFG.get("cookie_segura")),
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
     MAX_CONTENT_LENGTH=64 * 1024,
+    MAX_FORM_MEMORY_SIZE=1024 * 1024,
     SEND_FILE_MAX_AGE_DEFAULT=timedelta(days=1),
 )
 
@@ -124,6 +126,59 @@ def a_int(valor, minimo: int, maximo: int):
 def coordenadas(lat, lon):
     la, lo = a_float(lat, -90, 90), a_float(lon, -180, 180)
     return (la, lo) if la is not None and lo is not None else None
+
+
+AREA_GRADOS = 0.6          # ~65 km alrededor del centro del mapa
+PARADA_MUY_CERCA_M = 15    # otra parada a menos de esto se considera duplicada
+MAX_PUNTOS_TRAZADO = 4000
+
+
+def en_area_de_servicio(lat: float, lon: float) -> bool:
+    return abs(lat - CFG["centro_lat"]) <= AREA_GRADOS and abs(lon - CFG["centro_lon"]) <= AREA_GRADOS
+
+
+def parada_mas_cercana(lat: float, lon: float, excepto_id: int | None = None):
+    """(fila, metros) de la parada más próxima, o (None, None)."""
+    mejor, dist = None, None
+    for p in bd.listar_paradas(solo_activas=False):
+        if p["id"] == excepto_id:
+            continue
+        d = plan.distancia_m(lat, lon, p["latitud"], p["longitud"])
+        if dist is None or d < dist:
+            mejor, dist = p, d
+    return mejor, dist
+
+
+def leer_trazado(texto):
+    """Lee el trazado enviado por el editor: JSON ``[[lat, lon], ...]``.
+    Devuelve la lista (posiblemente vacía) o None si no es válido."""
+    if not texto or not str(texto).strip():
+        return []
+    try:
+        datos = json.loads(texto)
+    except ValueError:
+        return None
+    if not isinstance(datos, list) or len(datos) > MAX_PUNTOS_TRAZADO:
+        return None
+    puntos = []
+    for par in datos:
+        if not isinstance(par, (list, tuple)) or len(par) != 2:
+            return None
+        c = coordenadas(par[0], par[1])
+        if c is None or not en_area_de_servicio(*c):
+            return None
+        puntos.append([round(c[0], 6), round(c[1], 6)])
+    return puntos
+
+
+def recortar_trazado(trazado, desde, hasta):
+    """Tramo del trazado entre los vértices más cercanos a dos puntos ``(lat, lon)``."""
+    def mas_cercano(pt):
+        return min(range(len(trazado)), key=lambda k: plan.distancia_m(pt[0], pt[1], trazado[k][0], trazado[k][1]))
+    i, j = mas_cercano(desde), mas_cercano(hasta)
+    if i >= j:
+        return None
+    return [desde] + trazado[i:j + 1] + [hasta]
 
 
 def clave_nueva_error(nueva: str, repetir: str, usuario: str = ""):
@@ -219,15 +274,15 @@ def cabeceras(respuesta: Response) -> Response:
     h = respuesta.headers
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
-    h.setdefault("Referrer-Policy", "same-origin")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     h.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
     h.setdefault("Content-Security-Policy", (
         "default-src 'self'; "
         "script-src 'self'; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src https://fonts.gstatic.com; "
-        "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
-        "connect-src 'self'; manifest-src 'self'; worker-src 'self'; "
+        "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com; "
+        "connect-src 'self' https://router.project-osrm.org https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self'; "
         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     ))
     if request.path.startswith("/api/") or request.endpoint not in ("static", None):
@@ -383,14 +438,17 @@ def datos_ruta(fila) -> dict:
     return {
         **d_ruta(fila),
         "paradas": {s: [d_parada(p) for p in paradas[s] if p["activa"]] for s in bd.SENTIDOS},
+        "trazado": bd.trazados_de_ruta(fila["id"]),
         "tarifas": [d_tarifa(t) for t in bd.tarifas_de_ruta(fila["id"])],
         "avisos": [d_aviso(a) for a in bd.incidencias_vigentes(fila["id"])],
     }
 
 
 def lineas_para_mapa() -> list[dict]:
+    trazados = bd.todos_los_trazados()
     return [{"codigo": l["ruta"]["codigo"], "nombre": l["ruta"]["nombre"], "color": l["ruta"]["color"],
-             "sentido": l["sentido"], "puntos": [[p["lat"], p["lon"]] for p in l["paradas"]]}
+             "sentido": l["sentido"],
+             "puntos": trazados.get((l["ruta"]["id"], l["sentido"])) or [[p["lat"], p["lon"]] for p in l["paradas"]]}
             for l in bd.red_activa()]
 
 
@@ -661,6 +719,14 @@ def api_planificar():
     ms = round((time.perf_counter() - inicio_t) * 1000)
 
     opciones = resultado["opciones"]
+    trazados = bd.todos_los_trazados()
+    for o in opciones:
+        for t in o["tramos"]:
+            traza = trazados.get((t["ruta"]["id"], t.get("sentido")))
+            if traza:
+                corte = recortar_trazado(traza, (t["sube"]["lat"], t["sube"]["lon"]), (t["baja"]["lat"], t["baja"]["lon"]))
+                if corte:
+                    t["recorrido"] = corte
     ids = {t["ruta"]["id"] for o in opciones for t in o["tramos"]}
     avisos_por_ruta: dict[int, list] = {}
     for a in bd.incidencias_vigentes():
@@ -862,11 +928,16 @@ def admin_ruta(ruta_id: int):
         abort(404)
     valores = dict(fila)
     if request.method == "POST":
+        request.max_content_length = 1024 * 1024   # el trazado dibujado puede pesar decenas de KB
         exigir_csrf()
         datos, error = leer_ruta_form(request.form)
         valores.update({k: request.form.get(k, "") for k in valores if k in bd.CAMPOS_RUTA and k != "activa"})
         valores["activa"] = 1 if request.form.get("activa") == "1" else 0
         ids = {s: leer_ids(request.form.get("paradas_" + s, "")) for s in bd.SENTIDOS}
+        trazos = {s: leer_trazado(request.form.get("trazado_" + s, "")) for s in bd.SENTIDOS}
+        if error is None and any(v is None for v in trazos.values()):
+            error = ("El trazado dibujado no es válido o sale del área de servicio. "
+                     "Recarga la página y vuelve a dibujarlo.")
         if error is None:
             otra = bd.obtener_ruta_por_codigo(datos["codigo"])
             if otra is not None and otra["id"] != ruta_id:
@@ -883,17 +954,24 @@ def admin_ruta(ruta_id: int):
             bd.actualizar_ruta(ruta_id, datos)
             for sentido, lista in ids.items():
                 bd.guardar_paradas_ruta(ruta_id, sentido, lista)
+            for sentido, puntos in trazos.items():
+                bd.guardar_trazado(ruta_id, sentido, puntos)
             bd.registrar_evento("ruta_editada", datos["codigo"], ip_cliente())
             flash("Ruta guardada.", "ok")
             return redirect(url_for("admin_ruta", ruta_id=ruta_id))
     actuales = bd.paradas_de_ruta(ruta_id)
     paradas_ruta = {s: [d_parada(p) for p in actuales[s]] for s in bd.SENTIDOS}
+    trazado_ruta = {s: bd.trazados_de_ruta(ruta_id).get(s, []) for s in bd.SENTIDOS}
     if request.method == "POST":
+        for s in bd.SENTIDOS:
+            if trazos.get(s) is not None:
+                trazado_ruta[s] = trazos[s]
         for s in bd.SENTIDOS:  # conserva lo que el administrador estaba armando
             mapa = {p["id"]: d_parada(p) for p in bd.listar_paradas(solo_activas=False)}
             ids_post = leer_ids(request.form.get("paradas_" + s, "")) or []
             paradas_ruta[s] = [mapa[i] for i in ids_post if i in mapa]
     return render_template("admin/ruta_form.html", v=valores, ruta=fila, paradas_ruta=paradas_ruta,
+                           trazado_ruta=trazado_ruta,
                            todas=[d_parada(p) for p in bd.listar_paradas(solo_activas=False)],
                            tarifas=bd.tarifas_de_ruta(ruta_id))
 
@@ -928,27 +1006,67 @@ def admin_ruta_eliminar(ruta_id: int):
     return redirect(url_for("admin_rutas"))
 
 
-def leer_parada_form(form):
-    nombre = limpiar(form.get("nombre"), 80)
-    par = coordenadas(form.get("latitud"), form.get("longitud"))
+def validar_parada(nombre, referencia, lat, lon, activa=True, excepto_id=None, forzar=False):
+    """Valida los datos de una parada. Devuelve (datos, error, duplicada)."""
+    nombre = limpiar(nombre, 80)
+    par = coordenadas(lat, lon)
     if not nombre:
-        return None, "Escribe el nombre de la parada."
+        return None, "Escribe el nombre de la parada.", None
     if par is None:
-        return None, "Marca la ubicación de la parada en el mapa o escribe latitud y longitud válidas."
-    return {"nombre": nombre, "referencia": limpiar(form.get("referencia"), 120),
-            "latitud": par[0], "longitud": par[1], "activa": form.get("activa", "1") == "1"}, None
+        return None, "Marca la ubicación de la parada en el mapa o escribe latitud y longitud válidas.", None
+    if not en_area_de_servicio(*par):
+        return None, ("Esa ubicación queda a más de 65 km de Barquisimeto. Revisa las coordenadas "
+                      "(en Venezuela la longitud es negativa, por ejemplo -69.35)."), None
+    if not forzar:
+        cercana, dist = parada_mas_cercana(par[0], par[1], excepto_id)
+        if cercana is not None and dist <= PARADA_MUY_CERCA_M:
+            return None, (f"Ya existe la parada «{cercana['nombre']}» a {round(dist)} m de ese punto. "
+                          "Si es otra parada distinta, confirma que quieres crearla igual."), cercana
+    return {"nombre": nombre, "referencia": limpiar(referencia, 120),
+            "latitud": par[0], "longitud": par[1], "activa": bool(activa)}, None, None
+
+
+def leer_parada_form(form, excepto_id=None):
+    return validar_parada(form.get("nombre"), form.get("referencia"), form.get("latitud"), form.get("longitud"),
+                          form.get("activa", "1") == "1", excepto_id, form.get("forzar") == "1")
+
+
+@app.route("/admin/api/paradas", methods=["POST"])
+@admin_requerido
+def admin_api_parada_nueva():
+    """Crea una parada desde el editor de recorridos (sin recargar la página)."""
+    cuerpo = _cuerpo_json()  # exigir JSON impide envíos desde formularios de otros sitios
+    if cuerpo is None:
+        return error_api("Envía los datos como JSON (Content-Type: application/json).", 415)
+    datos, error, cercana = validar_parada(cuerpo.get("nombre"), cuerpo.get("referencia"), cuerpo.get("latitud"),
+                                           cuerpo.get("longitud"), True, None, cuerpo.get("forzar") is True)
+    if error:
+        respuesta = {"ok": False, "error": error}
+        if cercana is not None:
+            respuesta["cercana"] = d_parada(cercana)
+        return jsonify(respuesta), 409 if cercana is not None else 400
+    nueva = bd.crear_parada(datos["nombre"], datos["referencia"], datos["latitud"], datos["longitud"])
+    bd.registrar_evento("parada_creada", datos["nombre"], ip_cliente())
+    return jsonify({"ok": True, "parada": d_parada(bd.obtener_parada(nueva))}), 201
 
 
 @app.route("/admin/paradas", methods=["GET", "POST"])
 @admin_requerido
 def admin_paradas():
     editar = bd.obtener_parada(a_int(request.args.get("editar"), 1, 10**9) or 0)
+    valores = ({"id": editar["id"], "nombre": editar["nombre"], "referencia": editar["referencia"],
+                "latitud": editar["latitud"], "longitud": editar["longitud"], "activa": bool(editar["activa"])}
+               if editar else {"id": "", "nombre": "", "referencia": "", "latitud": "", "longitud": "", "activa": True})
+    duplicada = None
     if request.method == "POST":
         exigir_csrf()
-        datos, error = leer_parada_form(request.form)
         parada_id = a_int(request.form.get("id"), 1, 10**9)
+        datos, error, duplicada = leer_parada_form(request.form, parada_id)
         if error:
             flash(error, "error")
+            valores = {"id": parada_id or "", "nombre": request.form.get("nombre", ""),
+                       "referencia": request.form.get("referencia", ""), "latitud": request.form.get("latitud", ""),
+                       "longitud": request.form.get("longitud", ""), "activa": request.form.get("activa", "1") == "1"}
         elif parada_id:
             if bd.obtener_parada(parada_id) is None:
                 abort(404)
@@ -963,8 +1081,11 @@ def admin_paradas():
             flash("Parada creada.", "ok")
             return redirect(url_for("admin_paradas"))
     todas = bd.listar_paradas(solo_activas=False)
-    return render_template("admin/paradas.html", paradas=todas, editar=editar,
-                           puntos=[d_parada(p) for p in todas])
+    usos = bd.rutas_por_parada()
+    return render_template("admin/paradas.html", paradas=todas, editar=editar, usos=usos, v=valores,
+                           duplicada=duplicada,
+                           puntos=[{**d_parada(p), "activa": bool(p["activa"]), "verificada": bool(p["verificada"]),
+                                    "rutas": usos.get(p["id"], [])} for p in todas])
 
 
 @app.route("/admin/paradas/<int:parada_id>/accion", methods=["POST"])
@@ -985,6 +1106,7 @@ def admin_parada_accion(parada_id: int):
     elif accion == "verificar":
         marcar = not fila["verificada"]
         bd.marcar_parada_verificada(parada_id, marcar)
+        bd.registrar_evento("parada_verificada" if marcar else "parada_no_verificada", fila["nombre"], ip_cliente())
         flash("Parada marcada como verificada en campo." if marcar else "Parada marcada como sin verificar.", "ok")
     return redirect(url_for("admin_paradas"))
 

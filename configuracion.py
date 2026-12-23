@@ -22,7 +22,7 @@ import os
 import secrets
 import sys
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 DIR_PROGRAMA = os.path.dirname(os.path.abspath(__file__))
 DIR_DATOS = os.environ.get("RUTAVE_DATOS") or DIR_PROGRAMA

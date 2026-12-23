@@ -16,15 +16,16 @@
     var paradas = R.paradas[sentido] || [];
     if (!paradas.length) return;
     var pts = paradas.map(function (p) { return [p.lat, p.lon]; });
-    L.polyline(pts, { color: '#fff', weight: 9, opacity: 0.9 }).addTo(capa);
-    L.polyline(pts, { color: R.color, weight: 5 }).addTo(capa);
+    var traza = (R.trazado && R.trazado[sentido] && R.trazado[sentido].length >= 2) ? R.trazado[sentido] : pts;
+    L.polyline(traza, { color: '#0b1117', weight: 9, opacity: 0.85 }).addTo(capa);
+    L.polyline(traza, { color: RV.paraMapa(R.color), weight: 5 }).addTo(capa);
     paradas.forEach(function (p, i) {
       var extremo = i === 0 || i === paradas.length - 1;
-      var m = L.circleMarker([p.lat, p.lon], { radius: extremo ? 7 : 5, color: R.color, weight: 3, fillColor: extremo ? R.color : '#fff', fillOpacity: 1 })
+      var m = L.circleMarker([p.lat, p.lon], { radius: extremo ? 7 : 5, color: RV.paraMapa(R.color), weight: 3, fillColor: extremo ? RV.paraMapa(R.color) : '#0b1117', fillOpacity: 1 })
         .bindTooltip(p.nombre).addTo(capa);
       marcadores.push(m);
     });
-    mapa.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 16 });
+    mapa.fitBounds(L.latLngBounds(traza.concat(pts)), { padding: [30, 30], maxZoom: 16 });
   }
 
   function mostrarSentido(s) {

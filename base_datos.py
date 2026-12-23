@@ -18,6 +18,7 @@ Tablas:
 """
 from __future__ import annotations
 
+import json
 import csv
 import io
 import logging
@@ -89,6 +90,14 @@ CREATE TABLE IF NOT EXISTS ruta_paradas (
     sentido   TEXT NOT NULL DEFAULT 'ida',
     orden     INTEGER NOT NULL,
     UNIQUE (ruta_id, sentido, orden)
+);
+
+CREATE TABLE IF NOT EXISTS ruta_trazados (
+    ruta_id     INTEGER NOT NULL REFERENCES rutas(id) ON DELETE CASCADE,
+    sentido     TEXT NOT NULL,
+    puntos      TEXT NOT NULL,
+    actualizado {TS},
+    PRIMARY KEY (ruta_id, sentido)
 );
 
 CREATE TABLE IF NOT EXISTS tarifas (
@@ -490,6 +499,15 @@ def actualizar_parada(parada_id: int, nombre: str, referencia: str, latitud: flo
               "WHERE id = ?", (nombre, referencia, latitud, longitud, 1 if activa else 0, parada_id))
 
 
+def rutas_por_parada() -> dict:
+    """``{parada_id: ["D1", "S3", ...]}`` con los códigos de las rutas que pasan por cada parada."""
+    resultado: dict[int, list[str]] = {}
+    for f in _todos("SELECT DISTINCT rp.parada_id, r.codigo FROM ruta_paradas rp "
+                    "JOIN rutas r ON r.id = rp.ruta_id ORDER BY r.codigo"):
+        resultado.setdefault(f["parada_id"], []).append(f["codigo"])
+    return resultado
+
+
 def parada_en_uso(parada_id: int) -> bool:
     return _uno("SELECT COUNT(*) FROM ruta_paradas WHERE parada_id = ?", (parada_id,))[0] > 0
 
@@ -536,6 +554,52 @@ def guardar_paradas_ruta(ruta_id: int, sentido: str, parada_ids: list[int]) -> N
                 "INSERT INTO ruta_paradas (ruta_id, parada_id, sentido, orden) VALUES (?, ?, ?, ?)",
                 (ruta_id, parada_id, sentido, orden),
             )
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+def trazados_de_ruta(ruta_id: int) -> dict:
+    """``{"ida": [[lat, lon], ...], "vuelta": [...]}``: el recorrido dibujado sobre las calles.
+    Un sentido sin trazado no aparece en el resultado."""
+    resultado = {}
+    for fila in _todos("SELECT sentido, puntos FROM ruta_trazados WHERE ruta_id = ?", (ruta_id,)):
+        try:
+            puntos = json.loads(fila["puntos"])
+        except ValueError:
+            continue
+        if isinstance(puntos, list) and len(puntos) >= 2:
+            resultado[fila["sentido"]] = puntos
+    return resultado
+
+
+def todos_los_trazados() -> dict:
+    """``{(ruta_id, sentido): [[lat, lon], ...]}`` de las rutas activas."""
+    resultado = {}
+    for fila in _todos("SELECT t.ruta_id, t.sentido, t.puntos FROM ruta_trazados t "
+                       "JOIN rutas r ON r.id = t.ruta_id AND r.activa = 1"):
+        try:
+            puntos = json.loads(fila["puntos"])
+        except ValueError:
+            continue
+        if isinstance(puntos, list) and len(puntos) >= 2:
+            resultado[(fila["ruta_id"], fila["sentido"])] = puntos
+    return resultado
+
+
+def guardar_trazado(ruta_id: int, sentido: str, puntos: list) -> None:
+    """Guarda el trazado de un sentido; con menos de 2 puntos lo borra."""
+    if sentido not in SENTIDOS:
+        raise ValueError("sentido inválido")
+    con = conectar()
+    try:
+        con.execute("DELETE FROM ruta_trazados WHERE ruta_id = ? AND sentido = ?", (ruta_id, sentido))
+        if len(puntos) >= 2:
+            con.execute("INSERT INTO ruta_trazados (ruta_id, sentido, puntos, actualizado) VALUES (?, ?, ?, ?)",
+                        (ruta_id, sentido, json.dumps(puntos, separators=(",", ":")), iso()))
         con.commit()
     except Exception:
         con.rollback()
