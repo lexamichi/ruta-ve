@@ -2,7 +2,7 @@
    - Archivos estáticos: primero la caché.
    - Páginas públicas y API de consulta: primero la red; sin conexión, la última copia.
    - Nunca guarda páginas con sesión (cuenta, administración, formularios). */
-const CACHE = 'rutave-v3';
+const CACHE = 'rutave-v4';
 const BASICOS = ['/offline', '/', '/rutas', '/tarifas', '/avisos',
   '/static/css/estilos.css', '/static/js/comun.js', '/static/js/detalles.js',
   '/static/vendor/leaflet/leaflet.css', '/static/vendor/leaflet/leaflet.js',
@@ -48,10 +48,11 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return;
 
   if (url.pathname.startsWith('/static/')) {
-    e.respondWith(caches.match(req, { ignoreSearch: true }).then((c) => c || fetch(req).then((r) => {
-      if (r.ok) caches.open(CACHE).then((cache) => cache.put(req, r.clone()));
+    // Primero la red (así CSS y JS nuevos llegan juntos); sin conexión, la copia guardada.
+    e.respondWith(fetch(req).then((r) => {
+      if (r.ok) { const copia = r.clone(); caches.open(CACHE).then((cache) => cache.put(req, copia)); }
       return r;
-    })));
+    }).catch(() => caches.match(req, { ignoreSearch: true })));
     return;
   }
   if (API_LECTURA.test(url.pathname)) { e.respondWith(redPrimero(req, false)); return; }

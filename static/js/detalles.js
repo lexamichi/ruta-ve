@@ -11,28 +11,48 @@
 
   function icono(svg) { var s = h('span', { 'class': 'icono-svg', 'aria-hidden': 'true' }); s.innerHTML = svg; return s; }
 
-  // ---------- Contraseñas: botón para verla y aviso de Bloq Mayús ----------
-  document.querySelectorAll('input[type="password"]').forEach(function (campo) {
+  // ---------- Contraseñas: UN botón por formulario para verlas y UN aviso de Bloq Mayús ----------
+  var formsClave = [];
+  document.querySelectorAll('input[type="password"]').forEach(function (c) {
+    var f = c.form; if (f && formsClave.indexOf(f) < 0) formsClave.push(f);
+  });
+  formsClave.forEach(function (f) {
+    var campos = Array.prototype.slice.call(f.querySelectorAll('input[type="password"]'));
+    var primero = campos[0];
     var envoltura = h('span', { 'class': 'campo-clave' });
-    campo.parentNode.insertBefore(envoltura, campo);
-    envoltura.appendChild(campo);
-    var ver = h('button', { type: 'button', 'class': 'ver-clave', 'aria-label': 'Mostrar contraseña', 'aria-pressed': 'false', title: 'Mostrar contraseña' });
+    primero.parentNode.insertBefore(envoltura, primero);
+    envoltura.appendChild(primero);
+    var plural = campos.length > 1;
+    var txtMostrar = plural ? 'Mostrar contraseñas' : 'Mostrar contraseña';
+    var txtOcultar = plural ? 'Ocultar contraseñas' : 'Ocultar contraseña';
+    var ver = h('button', { type: 'button', 'class': 'ver-clave', 'aria-label': txtMostrar, 'aria-pressed': 'false', title: txtMostrar });
     ver.appendChild(icono(OJO));
     ver.addEventListener('click', function () {
-      var visible = campo.type === 'password';
-      campo.type = visible ? 'text' : 'password';
+      var visible = primero.type === 'password';
+      campos.forEach(function (c) { c.type = visible ? 'text' : 'password'; });
       ver.setAttribute('aria-pressed', visible ? 'true' : 'false');
-      var texto = visible ? 'Ocultar contraseña' : 'Mostrar contraseña';
+      var texto = visible ? txtOcultar : txtMostrar;
       ver.setAttribute('aria-label', texto); ver.title = texto;
       ver.textContent = ''; ver.appendChild(icono(visible ? OJO_TACHADO : OJO));
-      campo.focus();
+      primero.focus();
     });
     envoltura.appendChild(ver);
-    var mayus = h('small', { 'class': 'aviso-mayus', role: 'status', hidden: true }, 'Bloq Mayús está activado');
-    envoltura.parentNode.appendChild(mayus);
-    function revisar(e) { if (e.getModifierState) mayus.hidden = !e.getModifierState('CapsLock'); }
-    campo.addEventListener('keydown', revisar); campo.addEventListener('keyup', revisar);
-    campo.addEventListener('blur', function () { mayus.hidden = true; });
+
+    var mayus = h('small', { 'class': 'aviso-mayus', role: 'status' }, 'Bloq Mayús está activado');
+    mayus.hidden = true; mayus.style.display = 'none';
+    var ultimo = campos[campos.length - 1].closest('.campo') || campos[campos.length - 1];
+    ultimo.parentNode.insertBefore(mayus, ultimo.nextSibling);
+    function poner(activo) { mayus.hidden = !activo; mayus.style.display = activo ? 'block' : 'none'; }
+    function revisar(e) {
+      if (!e.getModifierState) return;
+      // Al pulsar la propia tecla Bloq Mayús, el estado correcto se lee al soltarla.
+      if (e.key === 'CapsLock') { if (e.type === 'keyup') poner(e.getModifierState('CapsLock')); return; }
+      poner(e.getModifierState('CapsLock'));
+    }
+    campos.forEach(function (c) {
+      c.addEventListener('keydown', revisar); c.addEventListener('keyup', revisar);
+      c.addEventListener('blur', function () { setTimeout(function () { if (!campos.some(function (x) { return x === document.activeElement; })) poner(false); }, 0); });
+    });
   });
 
   // ---------- Registro y cambio de clave: ayudas en vivo ----------

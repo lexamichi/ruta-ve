@@ -303,14 +303,15 @@ a, button, summary, label, select, input[type="checkbox"], input[type="radio"] {
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
 .icono-svg { display: inline-flex; line-height: 0; }
 .campo-clave, .campo-limpiable { position: relative; display: block; }
+.campo-clave > input, .campo-limpiable > input { display: block; width: 100%; }
 .campo-clave input { padding-right: 3rem; }
-.ver-clave, .limpiar { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: var(--tinta-2); border-radius: var(--radio-s); cursor: pointer; }
+.ver-clave, .limpiar { position: absolute; padding: 0; margin: 0; min-height: 0; box-shadow: none; top: 50%; right: 4px; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: var(--tinta-2); border-radius: var(--radio-s); cursor: pointer; }
 .ver-clave:hover, .limpiar:hover { color: var(--tinta); background: var(--superficie-2); }
 .ver-clave[aria-pressed="true"] { color: var(--senal); }
 .campo-limpiable { flex: 1; min-width: 0; }
 .campo-limpiable input { padding-right: 2.6rem; }
 .limpiar { width: 36px; height: 36px; right: 3px; }
-.limpiar[hidden], .aviso-mayus[hidden] { display: none; }
+[hidden], .limpiar[hidden], .aviso-mayus[hidden] { display: none !important; }
 .aviso-mayus { color: var(--aviso); display: block; margin-top: .25rem; }
 .ayuda-clave { display: block; min-height: 1.2em; margin-top: .25rem; color: var(--tinta-3); }
 .ayuda-clave.ok { color: var(--ok); } .ayuda-clave.mal { color: var(--error); }
@@ -412,3 +413,6 @@ div.leaflet-container { background: #0b1117; font-family: var(--f-texto); font-s
   .cabecera, .tabs, .admin-nav, .valorar, .acciones { display: none !important; }
   body { background: #fff; padding: 0; }
 }
+
+/* El contenedor del ojito vive dentro de .campo: que no herede el estilo de los rótulos */
+.campo > .campo-clave, .campo > .campo-limpiable { margin: 0; font-weight: 400; font-size: inherit; }
