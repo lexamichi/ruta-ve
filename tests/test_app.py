@@ -1,5 +1,6 @@
 import re
 
+import app as bd_app
 import base_datos as bd
 from conftest import entrar, token_csrf
 
@@ -319,7 +320,7 @@ def test_tiles_rango_cache_y_errores(cliente, monkeypatch):
         llamadas.append((req.full_url, req.get_header("User-agent")))
         return Respuesta()
 
-    monkeypatch.setattr(aplicacion.urllib.request, "urlopen", falso)
+    monkeypatch.setattr(bd_app.urllib.request, "urlopen", falso)
     r = cliente.get("/tiles/13/2500/3600.png")
     assert r.status_code == 200 and r.data.startswith(b"\x89PNG") and r.mimetype == "image/png"
     assert llamadas[0][0] == "https://tile.openstreetmap.org/13/2500/3600.png" and llamadas[0][1]
@@ -328,7 +329,7 @@ def test_tiles_rango_cache_y_errores(cliente, monkeypatch):
 
     def roto(req, timeout=0):
         raise OSError("sin red")
-    monkeypatch.setattr(aplicacion.urllib.request, "urlopen", roto)
+    monkeypatch.setattr(bd_app.urllib.request, "urlopen", roto)
     assert cliente.get("/tiles/13/2500/3601.png").status_code == 502
 
 
@@ -344,7 +345,7 @@ def test_tiles_no_consulta_la_base_de_datos(cliente, monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *a): return False
         def read(self): return b"\x89PNG-de-prueba"
-    monkeypatch.setattr(aplicacion.urllib.request, "urlopen", lambda req, timeout=0: Respuesta())
+    monkeypatch.setattr(bd_app.urllib.request, "urlopen", lambda req, timeout=0: Respuesta())
     assert cliente.get("/tiles/13/2501/3600.png").status_code == 200
     assert consultas == []
 
@@ -464,3 +465,18 @@ def test_pagina_de_paradas_muestra_rutas_y_estado(admin, demo):
     html = admin.get("/admin/paradas").get_data(as_text=True)
     assert "filtro-estado" in html and "Sin ruta" not in html or "Sin ruta" in html
     assert "D1" in html and 'data-sin-rutas="0"' in html
+
+
+def test_restablecer_clave_admin_por_variable_de_entorno(cliente, monkeypatch):
+    assert entrar(cliente, "admin", "ClaveInicial-123").status_code == 302
+    cliente.get("/salir")
+    monkeypatch.setenv("RUTAVE_RESETEAR_CLAVE_ADMIN", "corta")                     # demasiado corta: no hace nada
+    assert bd_app.restablecer_clave_admin() is False
+    monkeypatch.setenv("RUTAVE_RESETEAR_CLAVE_ADMIN", "Clave-recuperada-77")
+    assert bd_app.restablecer_clave_admin() is True
+    c = bd_app.app.test_client()
+    assert entrar(c, "admin", "ClaveInicial-123").status_code == 401               # la vieja ya no sirve
+    r = entrar(c, "admin", "Clave-recuperada-77")
+    assert r.status_code == 302 and "/cuenta" in r.headers["Location"]             # y obliga a cambiarla
+    monkeypatch.delenv("RUTAVE_RESETEAR_CLAVE_ADMIN")
+    assert bd_app.restablecer_clave_admin() is False

@@ -1295,6 +1295,25 @@ def manejar_error(error):
 # --------------------------------------------------------------------------
 # Arranque
 # --------------------------------------------------------------------------
+def restablecer_clave_admin() -> bool:
+    """Recuperación de la clave del administrador sin consola (Render gratis no tiene).
+    Con la variable RUTAVE_RESETEAR_CLAVE_ADMIN=<clave nueva> se reemplaza la clave del admin y se le
+    pedirá cambiarla al entrar. Quien puede fijar variables de entorno ya controla el servidor.
+    Hay que quitar la variable después: mientras exista, cada reinicio vuelve a poner esa clave."""
+    nueva = os.environ.get("RUTAVE_RESETEAR_CLAVE_ADMIN", "")
+    if not nueva:
+        return False
+    admin = bd.obtener_usuario_por_nombre(CFG["usuario_admin"])
+    if admin is None or len(nueva) < MIN_CLAVE:
+        print(f" RUTA VE: no se restableció la clave (el admin no existe o la clave tiene menos de {MIN_CLAVE} caracteres).")
+        return False
+    bd.cambiar_clave(admin["id"], nueva, debe_cambiar=True)
+    bd._ejecutar("UPDATE usuarios SET activo = 1 WHERE id = ?", (admin["id"],))
+    bd.registrar_evento("clave_admin_restablecida", "", "")
+    print(" RUTA VE: clave del administrador restablecida. Quita RUTAVE_RESETEAR_CLAVE_ADMIN del entorno.")
+    return True
+
+
 def preparar() -> None:
     bd.inicializar()
     # Render gratis no tiene consola: con RUTAVE_DEMO=1 se cargan rutas de ejemplo
@@ -1302,6 +1321,7 @@ def preparar() -> None:
     if os.environ.get("RUTAVE_DEMO") == "1" and not bd.listar_rutas():
         import sembrar_demo
         sembrar_demo.sembrar()
+    restablecer_clave_admin()
     if CFG.get("_clave_admin_nueva"):
         print("\n" + "=" * 60)
         print(" RUTA VE: primera ejecución")
