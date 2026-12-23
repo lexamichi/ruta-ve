@@ -48,7 +48,7 @@
       <a href="{{ url_for('cuenta') }}">Cuenta</a>
       <form method="post" action="{{ url_for('salir') }}" data-salir>{{ csrf() }}<button class="enlace" type="submit">Salir</button></form>
     {% else %}
-      <a href="{{ url_for('login') }}">Entrar</a>
+      <a class="entrar" href="{{ url_for('login') }}">Entrar</a>
     {% endif %}
   </div>
 </header>
@@ -83,6 +83,7 @@
   </section>
   {% endblock %}
   <p style="margin-top:1rem">Los tiempos son estimaciones calculadas con las paradas registradas. Tarifas y horarios son los últimos datos verificados: confírmalos con el conductor.</p>
+  <p><button type="button" class="boton boton-sec boton-s" id="instalar-app" hidden>Instalar RUTA VE en tu celular</button></p>
   <p>RUTA VE {{ version }} · Proyecto de Implantación de Sistemas, UNEFA Núcleo Lara · Mapas © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
 </footer>
 {% endblock %}
@@ -96,6 +97,7 @@
 </nav>
 
 <script src="{{ url_for('static', filename='js/comun.js', v=version) }}" defer></script>
+<script src="{{ url_for('static', filename='js/detalles.js', v=version) }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

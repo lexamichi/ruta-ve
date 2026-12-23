@@ -3,12 +3,13 @@
 {% block titulo %}Entrar · RUTA VE{% endblock %}
 {% block contenido %}
 <div class="contenedor contenedor-estrecho">
+  <a class="cerrar" href="{{ url_for('inicio') }}" data-cerrar aria-label="Cerrar y volver al inicio" title="Cerrar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
   <div class="encabezado-pagina"><h1>Entrar</h1><p>Con tu cuenta puedes seguir el estado de tus reportes. Los conductores y administradores usan el mismo acceso.</p></div>
   <form method="post" class="tarjeta">
     {{ csrf() }}<input type="hidden" name="next" value="{{ siguiente }}">
     <label class="campo"><span>Usuario</span><input type="text" name="usuario" value="{{ usuario_intento }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
     <label class="campo"><span>Contraseña</span><input type="password" name="clave" autocomplete="current-password" required></label>
-    <div class="acciones"><button class="boton" type="submit">Entrar</button><a href="{{ url_for('registro') }}">Crear una cuenta</a></div>
+    <div class="acciones"><button class="boton" type="submit">Entrar</button><a href="{{ url_for('registro') }}">Crear una cuenta</a><a href="{{ url_for('inicio') }}">Volver al inicio</a></div>
   </form>
 </div>
 {% endblock %}

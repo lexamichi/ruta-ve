@@ -2,9 +2,9 @@
    - Archivos estáticos: primero la caché.
    - Páginas públicas y API de consulta: primero la red; sin conexión, la última copia.
    - Nunca guarda páginas con sesión (cuenta, administración, formularios). */
-const CACHE = 'rutave-v2';
+const CACHE = 'rutave-v3';
 const BASICOS = ['/offline', '/', '/rutas', '/tarifas', '/avisos',
-  '/static/css/estilos.css', '/static/js/comun.js',
+  '/static/css/estilos.css', '/static/js/comun.js', '/static/js/detalles.js',
   '/static/vendor/leaflet/leaflet.css', '/static/vendor/leaflet/leaflet.js',
   '/static/img/icono.svg'];
 const PAGINAS_PUBLICAS = /^\/($|rutas(\/[^/]+)?$|tarifas$|avisos$)/;

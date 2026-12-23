@@ -293,6 +293,39 @@ table.tabla { border-collapse: collapse; width: 100%; font-size: .92rem; }
 /* ---------- Mapa oscuro: las teselas de OpenStreetMap con filtro ---------- */
 .leaflet-container .teselas-oscuro { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55); }
 
+/* ---------- Detalles de interfaz ---------- */
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--alto-cabecera) + 12px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+a, button, summary, label, select, input[type="checkbox"], input[type="radio"] { touch-action: manipulation; }
+* { -webkit-tap-highlight-color: rgb(255 184 28 / .18); }
+::selection { background: var(--senal); color: var(--sobre-senal); }
+:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+.icono-svg { display: inline-flex; line-height: 0; }
+.campo-clave, .campo-limpiable { position: relative; display: block; }
+.campo-clave input { padding-right: 3rem; }
+.ver-clave, .limpiar { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: var(--tinta-2); border-radius: var(--radio-s); cursor: pointer; }
+.ver-clave:hover, .limpiar:hover { color: var(--tinta); background: var(--superficie-2); }
+.ver-clave[aria-pressed="true"] { color: var(--senal); }
+.campo-limpiable { flex: 1; min-width: 0; }
+.campo-limpiable input { padding-right: 2.6rem; }
+.limpiar { width: 36px; height: 36px; right: 3px; }
+.limpiar[hidden], .aviso-mayus[hidden] { display: none; }
+.aviso-mayus { color: var(--aviso); display: block; margin-top: .25rem; }
+.ayuda-clave { display: block; min-height: 1.2em; margin-top: .25rem; color: var(--tinta-3); }
+.ayuda-clave.ok { color: var(--ok); } .ayuda-clave.mal { color: var(--error); }
+.contenedor-estrecho { position: relative; }
+.cerrar { position: absolute; top: 1rem; right: 1rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--tinta-2); background: var(--superficie); border: 1px solid var(--linea); text-decoration: none; z-index: 2; }
+.cerrar:hover { color: var(--tinta); background: var(--superficie-2); }
+.mensaje { position: relative; padding-right: 2.8rem; }
+.cerrar-mensaje { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; color: inherit; opacity: .75; border-radius: 50%; cursor: pointer; }
+.cerrar-mensaje:hover { opacity: 1; background: rgb(255 255 255 / .08); }
+.banda-conexion { position: fixed; left: 0; right: 0; top: var(--alto-cabecera); z-index: 60; background: var(--aviso-fondo); color: var(--aviso); text-align: center; padding: .4rem .75rem; font-size: .88rem; border-bottom: 1px solid var(--aviso); }
+.banda-conexion[hidden] { display: none; }
+.cuenta-menu a.entrar { border: 1.5px solid var(--senal); color: var(--senal); font-weight: 600; }
+.cuenta-menu a.entrar:hover { background: var(--senal); color: var(--sobre-senal); }
+button[aria-busy="true"] { opacity: .7; cursor: progress; }
+
 /* ---------- Buscador de lugares ---------- */
 .buscador { margin: 0; }
 .resultados-busqueda { list-style: none; margin: .25rem 0 0; padding: 0; max-height: 11rem; overflow-y: auto; border-radius: var(--radio-s); }

@@ -14,14 +14,14 @@
     <form id="form-plan" novalidate>
       <div class="punto" data-punto="o">
         <span class="marcador o" aria-hidden="true"></span>
-        <input type="text" id="in-o" list="lista-paradas" autocomplete="off" placeholder="Origen: parada o lugar" aria-label="Origen">
+        <input type="text" id="in-o" data-limpiable list="lista-paradas" autocomplete="off" placeholder="Origen: parada o lugar" aria-label="Origen">
         <button type="button" class="boton boton-sec boton-icono" data-ubicacion="o" title="Usar mi ubicación" aria-label="Usar mi ubicación como origen">{{ icono('ubicacion') }}</button>
         <button type="button" class="boton boton-sec boton-icono" data-mapa="o" title="Elegir en el mapa" aria-label="Elegir el origen en el mapa">{{ icono('mapa-pin') }}</button>
       </div>
       <div class="cambiar"><button type="button" class="boton boton-sec boton-s" id="cambiar">{{ icono('cambiar') }} Invertir</button></div>
       <div class="punto" data-punto="d">
         <span class="marcador d" aria-hidden="true"></span>
-        <input type="text" id="in-d" list="lista-paradas" autocomplete="off" placeholder="Destino: parada o lugar" aria-label="Destino">
+        <input type="text" id="in-d" data-limpiable list="lista-paradas" autocomplete="off" placeholder="Destino: parada o lugar" aria-label="Destino">
         <button type="button" class="boton boton-sec boton-icono" data-ubicacion="d" title="Usar mi ubicación" aria-label="Usar mi ubicación como destino">{{ icono('ubicacion') }}</button>
         <button type="button" class="boton boton-sec boton-icono" data-mapa="d" title="Elegir en el mapa" aria-label="Elegir el destino en el mapa">{{ icono('mapa-pin') }}</button>
       </div>

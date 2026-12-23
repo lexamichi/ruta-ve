@@ -3,6 +3,7 @@
 {% block titulo %}Mi cuenta · RUTA VE{% endblock %}
 {% block contenido %}
 <div class="contenedor contenedor-estrecho">
+  {% if not forzado %}<a class="cerrar" href="{{ url_for('inicio') }}" data-cerrar aria-label="Cerrar y volver al inicio" title="Cerrar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>{% endif %}
   <div class="encabezado-pagina">
     {% if forzado %}<h1>Cambia tu contraseña</h1><p>La contraseña actual es provisional. Elige una nueva para continuar.</p>
     {% else %}<h1>Mi cuenta</h1><p>Sesión iniciada como <b>{{ usuario.usuario }}</b> ({{ etiqueta_rol[usuario.rol]|lower }}).</p>{% endif %}
@@ -12,9 +13,10 @@
     <label class="campo"><span>Contraseña actual</span><input type="password" name="actual" autocomplete="current-password" required {% if forzado %}autofocus{% endif %}></label>
     <label class="campo"><span>Contraseña nueva</span><input type="password" name="nueva" autocomplete="new-password" required minlength="{{ min_clave }}"><small>Mínimo {{ min_clave }} caracteres.</small></label>
     <label class="campo"><span>Repite la contraseña nueva</span><input type="password" name="repetir" autocomplete="new-password" required></label>
-    <button class="boton" type="submit">Guardar contraseña</button>
+    <div class="acciones"><button class="boton" type="submit">Guardar contraseña</button>{% if not forzado %}<a href="{{ url_for('inicio') }}">Cancelar</a>{% endif %}</div>
   </form>
   {% if not forzado %}<p class="pequeno" style="margin-top:1rem"><a href="{{ url_for('mis_reportes') }}">Ver mis reportes</a></p>{% endif %}
+  {% if forzado %}<form method="post" action="{{ url_for('salir') }}" style="margin-top:1rem">{{ csrf() }}<button class="boton boton-sec boton-s" type="submit">Salir sin cambiarla</button></form>{% endif %}
 </div>
 {% endblock %}
 {% block pie %}{% endblock %}

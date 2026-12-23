@@ -13,6 +13,8 @@
     <a href="{{ url_for('rutas', tipo='suburbana') }}" {% if filtro == 'suburbana' %}aria-current="true"{% endif %}>Suburbanas</a>
   </nav>
   {% if rutas %}
+  <label class="campo" style="max-width:26rem"><span class="solo-lector">Buscar una ruta</span><input type="search" data-filtrar=".lista-rutas > li" data-vacio="sin-rutas" placeholder="Buscar por código o nombre…" autocomplete="off"></label>
+  <p class="pequeno suave" id="sin-rutas" hidden>Ninguna ruta coincide con tu búsqueda.</p>
   <ul class="lista-rutas">
     {% for r in rutas %}
     <li><a class="item-ruta" href="{{ url_for('ruta', codigo=r.codigo) }}">
